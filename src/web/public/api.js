@@ -38,6 +38,12 @@ async function request (path, { method = 'GET', body, headers = {} } = {}) {
     try {
       data = JSON.parse(text)
     } catch {
+      // 502/503/504 em HTML não é defeito do painel: é o servidor trocando de
+      // versão ou acordando (o ativador responde 503 enquanto o motor sobe,
+      // cerca de um minuto). A pessoa precisa saber que é só esperar.
+      if ([502, 503, 504].includes(response.status)) {
+        throw new ApiError('O painel está iniciando ou acabou de ser atualizado. Aguarde cerca de um minuto e tente de novo.', { status: response.status })
+      }
       throw new ApiError('O servidor devolveu uma resposta inválida.', { status: response.status })
     }
   }

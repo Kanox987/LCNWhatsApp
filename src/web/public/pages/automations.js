@@ -384,6 +384,33 @@ async function renderList ({ navigate, refresh }) {
     // a tela NÃO mostra erro vermelho: exibe o aviso claro do motor e oferece
     // "Tirar do ar" no lugar.
     const areaAviso = el('div', { className: 'stack' })
+    const mostrarBloqueio = (mensagem) => {
+    areaAviso.replaceChildren(
+      el('div', { className: 'notice notice-warning' }, [
+        el('strong', { text: 'Não é possível apagar automação com histórico' }),
+        el('p', { text: mensagem }),
+        automation.activeRevisionId
+          ? el('div', { className: 'button-row' }, [
+              button('Tirar do ar agora', {
+                variant: 'primary',
+                onClick: async (ev) => {
+                  const b = ev.currentTarget
+                  setBusy(b, true, 'Tirando…')
+                  try {
+                    await api.automations.unpublish(automation.id)
+                    notify(`Automação "${name}" tirada do ar. O histórico foi preservado.`)
+                    await refresh()
+                  } catch (errUnpub) {
+                    notify(errUnpub.message, 'danger')
+                    setBusy(b, false)
+                  }
+                }
+              })
+            ])
+          : el('p', { className: 'muted compact', text: 'Esta automação já está fora do ar. Seu histórico permanece protegido para auditoria.' })
+      ])
+    )
+    }
     actions.append(button('Apagar', {
       variant: 'danger-quiet',
       title: 'Remove esta automação (só permitido quando não há histórico dependente).',
@@ -400,6 +427,16 @@ async function renderList ({ navigate, refresh }) {
           totalExecucoes = null
         } finally {
           setBusy(control, false)
+        }
+
+        // Com histórico o motor recusa de qualquer jeito (só o que FEZ algo segura
+        // a remoção, o mesmo critério desta contagem). Pedir confirmação para
+        // depois recusar é dizer "tem certeza?" a algo que não vai acontecer:
+        // explica já, e oferece "Tirar do ar".
+        if (totalExecucoes !== null && totalExecucoes !== 0) {
+          areaAviso.replaceChildren()
+          mostrarBloqueio(`Esta automação já executou ${totalExecucoes} vez(es) e o histórico dessas execuções depende dela. Para tirá-la do ar sem perder o histórico, use "Tirar do ar" ou desligue a automação.`)
+          return
         }
 
         const confirmou = await confirmar(mensagemConfirmacaoApagar({
@@ -419,31 +456,7 @@ async function renderList ({ navigate, refresh }) {
           setBusy(control, false)
           const analise = analisarErroApagar(error)
           if (analise.bloqueadoPorHistorico) {
-            areaAviso.replaceChildren(
-              el('div', { className: 'notice notice-warning' }, [
-                el('strong', { text: 'Não é possível apagar automação com histórico' }),
-                el('p', { text: analise.mensagem }),
-                automation.activeRevisionId
-                  ? el('div', { className: 'button-row' }, [
-                      button('Tirar do ar agora', {
-                        variant: 'primary',
-                        onClick: async (ev) => {
-                          const b = ev.currentTarget
-                          setBusy(b, true, 'Tirando…')
-                          try {
-                            await api.automations.unpublish(automation.id)
-                            notify(`Automação "${name}" tirada do ar. O histórico foi preservado.`)
-                            await refresh()
-                          } catch (errUnpub) {
-                            notify(errUnpub.message, 'danger')
-                            setBusy(b, false)
-                          }
-                        }
-                      })
-                    ])
-                  : el('p', { className: 'muted compact', text: 'Esta automação já está fora do ar. Seu histórico permanece protegido para auditoria.' })
-              ])
-            )
+            mostrarBloqueio(analise.mensagem)
           } else {
             notify(error.message, 'danger')
           }

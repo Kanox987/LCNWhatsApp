@@ -2,6 +2,7 @@ import { api, ApiError } from '../api.js'
 import { avisoInline } from './variables.js'
 import { badge, button, confirmar, el, emptyState, errorState, field, loading, notify, setBusy, setPageHeader } from '../ui.js'
 import { TYPE_LABELS, criarControleParametro, valorParametro } from '../logic/parametros.js'
+import { textoLegivelDoResumo } from '../logic/resumo.js'
 import {
   OPCOES_DE_ESCOPO, montarEscopo, descreverEscopo, escopoExigeBusca, escopoExigeVariavel, escopoAceitaExcecao,
   excecoesDoAlcance, escopoEhAbrangente
@@ -94,7 +95,7 @@ function painelCodigo (template) {
   ])
 }
 
-function painelInstalacao ({ templates, rootTemplateId, pools, instances, navigate }) {
+function painelInstalacao ({ templates, rootTemplateId, pools, instances, navigate, diretorioInicial = null }) {
   const templateFields = new Map()
   const selectedTarget = { value: null }
   // O que a pessoa escolheu sobre ONDE: o destino (um dos seis do motor), a marca
@@ -104,6 +105,7 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
   const targetArea = el('div')
   const summaryArea = el('div', { className: 'review-card panel' })
   const resultArea = el('div')
+  const dicaDoBotao = el('p', { className: 'muted compact install-hint', 'aria-live': 'polite' })
 
   function atualizarResumo () {
     const lines = templates.map((template) => {
@@ -111,7 +113,7 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
       const id = controls.automationId.value.trim() || '(identificador pendente)'
       const values = template.parameters.map((definition) => {
         const value = valorParametro(definition, controls.parameters.get(definition.key))
-        return `${definition.label}: ${definition.type === 'boolean' ? (value ? 'sim' : 'não') : (String(value).trim() || 'pendente')}`
+        return `${definition.label}: ${definition.type === 'boolean' ? (value ? 'sim' : 'não') : (textoLegivelDoResumo(value) || 'pendente')}`
       })
       return `Criar “${id}” a partir de ${template.name}${values.length ? `, com ${values.join('; ')}` : ''}.`
     })
@@ -123,6 +125,9 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
       ]),
       el('ol', { className: 'human-summary' }, lines.map((line) => el('li', { text: line })))
     )
+    // O que falta, ao lado do botão Instalar: o aviso só no resumo, lá em cima,
+    // deixava quem clicava sem destino sem resposta onde estava olhando.
+    dicaDoBotao.textContent = problemaLocal() || ''
   }
 
   const formulariosTemplates = templates.map((template) => {
@@ -236,7 +241,12 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
     directoryResults.replaceChildren(el('p', { className: 'muted', text: 'Buscando…' }))
     try {
       const tipo = tipoDaBusca()
-      const result = await api.instances.directory(instanceSelect.value, { kind: tipo, q: searchInput.value.trim(), limit: 30 })
+      // A primeira busca (contatos, sem texto) já foi pedida junto com o resto do
+      // formulário; usa-a uma vez só, e só se for a busca que ela respondeu.
+      const adiantada = diretorioInicial
+      diretorioInicial = null
+      const igualAoAdiantado = adiantada && tipo === 'contact' && !searchInput.value.trim() && instanceSelect.value === instances[0]?.instanceId
+      const result = (igualAoAdiantado && await adiantada) || await api.instances.directory(instanceSelect.value, { kind: tipo, q: searchInput.value.trim(), limit: 30 })
       if (minha !== buscaAtual) return
       if (!result.items.length) {
         const digitos = searchInput.value.replace(/\D+/g, '')
@@ -355,6 +365,12 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
 
   modoSelect.addEventListener('change', atualizarResumo)
 
+  // O resultado fica na barra de instalação (fixa no pé do formulário), junto do
+  // botão; por garantia, rola até ele se a barra estiver fora da tela.
+  const mostrarResultado = () => {
+    try { resultArea.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } catch {}
+  }
+
   const botaoInstalar = button('Instalar', {
     variant: 'primary',
     onClick: async (event) => {
@@ -364,6 +380,7 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
       if (problem) {
         resultArea.replaceChildren(el('div', { className: 'notice notice-warning' }, [el('strong', { text: 'Revise a instalação.' }), el('p', { text: problem })]))
         notify(problem, 'danger')
+        mostrarResultado()
         return
       }
       // "Todos" só vale se a pessoa escolheu: uma confirmação com o alcance em
@@ -392,10 +409,12 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
           }),
           button('Ver em Automações', { onClick: () => navigate('/automations') })
         ]))
+        mostrarResultado()
       } catch (error) {
         const message = mensagemErroInstalacao(error)
         notify(message, 'danger')
         resultArea.replaceChildren(errorState({ message, details: error?.details }))
+        mostrarResultado()
       } finally {
         setBusy(control, false)
       }
@@ -434,8 +453,10 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
       el('p', { className: 'overline', text: 'Como nasce' }),
       field('Modo', modoSelect, 'Sombra serve para conferir o que o comando faria antes de deixar que ele faça.')
     ]),
-    el('div', { className: 'catalog-install-actions' }, [botaoInstalar]),
-    resultArea
+    el('div', { className: 'catalog-install-bar' }, [
+      el('div', { className: 'catalog-install-actions' }, [botaoInstalar, dicaDoBotao]),
+      resultArea
+    ])
   ])
 }
 
@@ -512,12 +533,21 @@ export async function renderCatalog ({ navigate }) {
     const addButton = button('Adicionar à automação', { variant: 'primary', onClick: async (event) => {
       const control = event.currentTarget
       await abrirDetalhe('installation', control, async (template) => {
+        // A agenda de contatos é o que mais demora a aparecer: pedi-la depois de
+        // montar o formulário somava mais uma ida e volta ao servidor. Sai junto.
+        let diretorioInicial = null
+        const listaDeInstancias = api.instances.list().then((lista) => {
+          if (lista?.[0]?.instanceId) {
+            diretorioInicial = api.instances.directory(lista[0].instanceId, { kind: 'contact', q: '', limit: 30 }).catch(() => null)
+          }
+          return lista
+        })
         const [installationTree, pools, instances] = await Promise.all([
           obterArvoreInstalacao(template),
           api.pools.list(),
-          api.instances.list()
+          listaDeInstancias
         ])
-        return painelInstalacao({ templates: installationTree, rootTemplateId: template.templateId, pools, instances, navigate })
+        return painelInstalacao({ templates: installationTree, rootTemplateId: template.templateId, pools, instances, navigate, diretorioInicial })
       })
     } })
 

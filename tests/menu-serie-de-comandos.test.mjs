@@ -22,9 +22,9 @@ const ctx = (body = null) => ({ body, query: new URLSearchParams(''), req: { hea
 const agora = new Date().toISOString()
 db.prepare('INSERT INTO pools (id, label, created_at, updated_at) VALUES (?, ?, ?, ?)').run('p1', 'Pool', agora, agora)
 
-const NOVOS = ['menu-nome-bot', 'menu-canal-link', 'menu-id-canal', 'menu-familias', 'menu-modo', 'menu-texto-fixo', 'menu-so-disponivel', 'menu-foto']
+const NOVOS = ['menu-nome-bot', 'menu-canal-link', 'menu-id-canal', 'menu-familias', 'menu-modo', 'menu-texto-fixo', 'menu-so-disponivel', 'menu-foto', 'menu-rodape', 'menu-vazio', 'menu-botao', 'menu-padrao']
 const todos = [...carregarCatalogo().keys()]
-check('o catálogo traz os 8 comandos novos', NOVOS.every((id) => todos.includes(id)), todos.join(','))
+check('o catálogo traz os 12 comandos novos', NOVOS.every((id) => todos.includes(id)), todos.join(','))
 
 const parametros = { menu: { poolId: 'p1' }, 'config-menu': { poolId: 'p1' } }
 for (const id of NOVOS) parametros[id] = { poolId: 'p1' }
@@ -64,6 +64,15 @@ const texto1 = (res, id) => {
   return c?.payload?.text
 }
 const menuPara = (quem, sender) => texto1(rodar(quem, '/menu', { sender }), 'menu')
+
+// --- rodapé, vazio, botão e volta ao padrão ---------------------------------
+check('o dono muda o rodapé', texto1(rodar(DONO, '/menurodape Das 8h às 18h'), 'menu-rodape') === 'Rodapé do menu atualizado.')
+check('o menu mostra o rodapé novo', (menuPara(MEMBRO) || '').includes('Das 8h às 18h'), menuPara(MEMBRO))
+check('o dono muda o título do botão', texto1(rodar(DONO, '/menubotao Ver comandos'), 'menu-botao') === 'Título do botão atualizado.')
+check('o dono muda o texto de vazio', texto1(rodar(DONO, '/menuvazio Nada por aqui'), 'menu-vazio') === 'Texto de menu vazio atualizado.')
+check('membro não muda o rodapé', texto1(rodar(MEMBRO, '/menurodape Invasor'), 'menu-rodape') === undefined)
+check('/menupadrao volta ao padrão', texto1(rodar(DONO, '/menupadrao'), 'menu-padrao') === 'Menu de volta ao padrão.')
+check('depois do /menupadrao o rodapé some', !(menuPara(MEMBRO) || '').includes('Das 8h às 18h'), menuPara(MEMBRO))
 
 // --- nome do bot -----------------------------------------------------------
 check('o dono muda o nome do bot', texto1(rodar(DONO, '/nomebot Loja da Ana'), 'menu-nome-bot') === 'Nome do bot atualizado.')

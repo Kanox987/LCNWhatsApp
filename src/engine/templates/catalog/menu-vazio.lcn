@@ -1,0 +1,36 @@
+template menu-vazio v1
+  nome: Texto do menu vazio
+  descrição: Muda o texto mostrado quando não há comando para mostrar. Só o dono usa.
+  categoria: configuracoes
+
+automação
+  nome: Texto do menu vazio
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Muda o texto de menu vazio (só o dono)
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato ou com argumentos
+  quem: qualquer um
+  só dono
+
+  configura menu
+    campo: emptyText
+    onde vale: {{params.ondeVale}}
+    confirma: "{{params.confirmText}}"
+
+configurável
+  command: texto = "/menuvazio"
+    rótulo: Comando
+    ajuda: Digite o comando seguido do texto. Exemplo: /menuvazio Nenhum comando disponível agora.
+  ondeVale: opção (chat, group_default, direct_default, other) = "chat"
+    rótulo: Onde vale
+    ajuda: chat = só a conversa onde o comando foi usado, group_default = todos os grupos, direct_default = todo o privado, other = outra conversa (escreva o número ou o id dela logo depois do comando).
+  confirmText: texto = "Texto de menu vazio atualizado."
+    rótulo: Confirmação
+    ajuda: Resposta enviada quando a configuração é salva.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, configurar

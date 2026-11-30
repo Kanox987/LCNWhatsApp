@@ -1,0 +1,36 @@
+template menu-botao v1
+  nome: Título do botão do menu
+  descrição: Muda o título do botão que abre a lista do menu. Só o dono usa.
+  categoria: configuracoes
+
+automação
+  nome: Título do botão do menu
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Muda o título do botão do menu (só o dono)
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato ou com argumentos
+  quem: qualquer um
+  só dono
+
+  configura menu
+    campo: buttonTitle
+    onde vale: {{params.ondeVale}}
+    confirma: "{{params.confirmText}}"
+
+configurável
+  command: texto = "/menubotao"
+    rótulo: Comando
+    ajuda: Digite o comando seguido do título. Exemplo: /menubotao Ver comandos
+  ondeVale: opção (chat, group_default, direct_default, other) = "chat"
+    rótulo: Onde vale
+    ajuda: chat = só a conversa onde o comando foi usado, group_default = todos os grupos, direct_default = todo o privado, other = outra conversa (escreva o número ou o id dela logo depois do comando).
+  confirmText: texto = "Título do botão atualizado."
+    rótulo: Confirmação
+    ajuda: Resposta enviada quando a configuração é salva.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, configurar

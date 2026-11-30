@@ -995,6 +995,19 @@ textarea[spellcheck="false"] { font-family: var(--font-mono); font-size: 0.8rem;
 .catalog-template-form .field + .field, .catalog-template-form .form-grid { margin-top: 14px; }
 .catalog-template-form .directory-results { background: var(--surface); margin-top: 12px; }
 .catalog-install-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* O botão Instalar e o que ele responde ficam fixos no pé do formulário: ao
+   escolher o contato os blocos acima mudam de altura, e um botão no fluxo da
+   página mudava de lugar debaixo do cursor. */
+.catalog-install-bar {
+  position: sticky; bottom: 0; z-index: 2;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  max-height: 45vh; overflow-y: auto;
+}
+.install-hint { margin: 0; }
+.install-hint:empty { display: none; }
 
 .connections-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
 @media (min-width: 1081px) {
