@@ -403,7 +403,7 @@ async function renderList ({ navigate, refresh }) {
         }
 
         const confirmou = await confirmar(mensagemConfirmacaoApagar({
-          nome,
+          nome: name,
           id: automation.id,
           totalExecucoes
         }))
