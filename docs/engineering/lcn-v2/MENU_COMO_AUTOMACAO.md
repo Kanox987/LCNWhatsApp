@@ -242,3 +242,21 @@ template v2, ver e apagar na aba Dados): `tests/menu-configura-por-comando.test.
 foi a 132 checagens e `tests/painel-donos-e-menu.test.mjs` passou a conferir a
 corrente de ver/apagar e a ausência do PUT no BFF. `npm test` → **6435
 checagens, zero falhas**.
+
+
+## A série de comandos do menu
+
+Cada ajuste do menu tem o seu comando (todos só do dono, `quem: qualquer um`):
+
+| Comando | Campo | O que faz |
+|---|---|---|
+| `/nomebot` | `header` | nome do bot no topo do menu |
+| `/canallink ID [nome]` · `desligar` | `channel` | respostas de texto saem como encaminhadas desse canal (nunca em chat de canal; se o WhatsApp recusar o selo, reenvia sem ele) |
+| `/idcanal` | — | respondendo a uma mensagem encaminhada de canal, devolve ID e nome |
+| `/menufamilias` | `families` | famílias que aparecem no menu (não desliga a família) |
+| `/menutipo` | `mode` | `automático` (montado pelos comandos) ou `estático` |
+| `/menutexto` | `staticText` | texto do menu estático |
+| `/menudisponivel` | `onlyAvailable` | sim (padrão): cada pessoa vê só o que pode usar |
+| `/menufoto` | `photo` | foto enviada com o menu, texto como legenda (até 1000 caracteres; acima, foto e texto em duas mensagens); `desligar` tira |
+
+O `config-menu` genérico continua para rodapé, texto de vazio, botão, formato, numeração e volta ao padrão.

@@ -555,7 +555,7 @@ export const ACOES = Object.freeze([
     palavra: 'configura menu',
     tipo: 'action.menu.config',
     campos: [
-      { chave: 'field', rotulo: 'campo', tipo: 'palavra', palavras: { header: 'cabeçalho', footer: 'rodapé', emptyText: 'texto de vazio', buttonTitle: 'título do botão', format: 'formato', numbered: 'numeração', families: 'famílias', reset: 'volta ao padrão' } },
+      { chave: 'field', rotulo: 'campo', tipo: 'palavra', palavras: { header: 'cabeçalho', footer: 'rodapé', emptyText: 'texto de vazio', buttonTitle: 'título do botão', format: 'formato', numbered: 'numeração', families: 'famílias', onlyAvailable: 'só o disponível', mode: 'modo', staticText: 'texto fixo', channel: 'canal', photo: 'foto', reset: 'volta ao padrão' } },
       // Sem esta linha vale a conversa onde o comando foi usado — o que todo
       // documento guardado antes dela já fazia.
       // `outra conversa`: o número ou id vem logo depois do comando, antes do

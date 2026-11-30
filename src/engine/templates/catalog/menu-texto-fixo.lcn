@@ -1,0 +1,36 @@
+template menu-texto-fixo v1
+  nome: Texto do menu estático
+  descrição: Define o texto que o menu mostra quando está no modo estático. Escreva o texto inteiro depois do comando; as linhas são mantidas.
+  categoria: configuracoes
+
+automação
+  nome: Texto do menu estático
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Define o texto do menu estático (só o dono)
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato ou com argumentos
+  quem: qualquer um
+  só dono
+
+  configura menu
+    campo: staticText
+    onde vale: {{params.ondeVale}}
+    confirma: "{{params.confirmText}}"
+
+configurável
+  command: texto = "/menutexto"
+    rótulo: Comando
+    ajuda: Escreva o texto do menu depois do comando. Exemplo: /menutexto Oi! Digite /ping para testar.
+  ondeVale: opção (chat, group_default, direct_default, other) = "chat"
+    rótulo: Onde vale
+    ajuda: chat = só a conversa onde o comando foi usado, group_default = todos os grupos, direct_default = todo o privado, other = outra conversa (escreva o número ou o id dela logo depois do comando).
+  confirmText: texto = "Texto do menu atualizado."
+    rótulo: Confirmação
+    ajuda: Resposta enviada quando a configuração é salva.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, configurar

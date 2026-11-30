@@ -1,0 +1,36 @@
+template menu-id-canal v1
+  nome: Descobrir o ID de um canal
+  descrição: Encaminhe ao bot uma mensagem de um canal e responda a ela com este comando: o bot devolve o ID e o nome do canal, prontos para usar no comando do selo de canal.
+  categoria: configuracoes
+
+automação
+  nome: Descobrir o ID de um canal
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Mostra o ID do canal de uma mensagem encaminhada (só o dono)
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato ou com argumentos
+  quem: qualquer um
+  só dono
+
+  se evento quoted.channelId contém ""
+    responde "{{params.okText}}"
+  senão
+    responde "{{params.semCanalText}}"
+
+configurável
+  command: texto = "/idcanal"
+    rótulo: Comando
+    ajuda: Encaminhe uma mensagem do canal ao bot e responda a ela com este comando.
+  okText: texto = "Canal: {{quoted.channelName}}\nID: {{quoted.channelId}}\n\nPara usar como selo: /canallink {{quoted.channelId}} {{quoted.channelName}}"
+    rótulo: Resposta com o ID
+    ajuda: Pode usar {{quoted.channelId}} e {{quoted.channelName}}.
+  semCanalText: texto = "Não achei um canal nessa mensagem. Encaminhe ao bot uma mensagem do canal e responda a ela com este comando."
+    rótulo: Quando não achar
+    ajuda: Resposta quando a mensagem respondida não veio de um canal.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, condicao, responder

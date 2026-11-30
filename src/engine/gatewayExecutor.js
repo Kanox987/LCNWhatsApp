@@ -232,7 +232,52 @@ function opcoesDeEnvio (payload) {
   if (Array.isArray(payload?.mentions) && payload.mentions.length) opcoes.mentions = payload.mentions
   if (payload?.forward === true) opcoes.forward = true
   if (payload?.viewOnce === true) opcoes.viewOnce = true
+  const canal = contextoDeCanal(payload?.channel)
+  if (canal) opcoes.contextInfo = canal
   return Object.keys(opcoes).length ? opcoes : undefined
+}
+
+// A mensagem aparece como ENCAMINHADA DE UM CANAL.
+//
+// O selo "encaminhada de <canal>" é o `forwardedNewsletterMessageInfo` no
+// contexto da mensagem. O zapo-js não tem campo próprio para ele, então entra
+// pelo `raw`, que é mesclado ao contexto. Quem decide se o aplicativo desenha o
+// selo é o WhatsApp de quem recebe; por isso quem manda tenta de novo sem o
+// selo se o envio for recusado (ver `semCanal`), em vez de perder a mensagem.
+function contextoDeCanal (canal) {
+  if (!canal?.jid || typeof canal.jid !== 'string' || !canal.jid.endsWith('@newsletter')) return null
+  return {
+    raw: {
+      isForwarded: true,
+      forwardingScore: 1,
+      forwardedNewsletterMessageInfo: {
+        newsletterJid: canal.jid,
+        serverMessageId: 100,
+        newsletterName: canal.name || '',
+        contentType: 1
+      }
+    }
+  }
+}
+
+// O mesmo envio, sem o selo de canal: o caminho de volta quando o WhatsApp
+// recusa a mensagem com ele.
+function semCanal (payload) {
+  if (!payload?.channel) return payload
+  const { channel, ...resto } = payload
+  return resto
+}
+
+// Tenta com o selo; recusa que não seja de tempo/vaga cai para sem selo.
+async function enviarComCanal (payload, enviar) {
+  if (!payload?.channel) return enviar(payload)
+  try {
+    return await enviar(payload)
+  } catch (erro) {
+    if (erro?.code === 'LCN_TIMEOUT' || erro?.code === 'LCN_SEM_VAGA') throw erro
+    console.warn(`[engine] Envio com selo de canal recusado (${mensagemDoErro(erro)}) — mandando sem o selo.`)
+    return enviar(semCanal(payload))
+  }
 }
 
 // MANDAR UMA PÁGINA.
@@ -318,7 +363,7 @@ async function executarPagina (client, comando) {
 async function executarResposta (client, comando) {
   const texto = resolverTextoComLatencia(comando.payload.text, comando.payload.receivedAtMs)
   await comTimeout(
-    () => enviarERegistrar(client, comando.payload.chatId, { type: 'text', text: texto }, opcoesDeEnvio(comando.payload)),
+    () => enviarComCanal(comando.payload, (p) => enviarERegistrar(client, p.chatId, { type: 'text', text: texto }, opcoesDeEnvio(p))),
     TIMEOUT_ENVIO_MS,
     `timeout ao enviar o comando ${comando.id}`
   )
@@ -1218,7 +1263,7 @@ async function executarChamadaDeConexao (client, comando, deps) {
 // e carrega bytes é este lado.
 async function executarGuardarNoAcervo (client, comando, deps) {
   const { mediaRefCache, baixarBuffer, acervo, limiteBytes } = deps
-  const { chatId, mediaRef, sourceKind, replyTo, pasta, nome, descricao, okText, errorText } = comando.payload
+  const { chatId, mediaRef, sourceKind, replyTo, pasta, nome, descricao, okText, errorText, substituir } = comando.payload
 
   const avisar = criarAvisador(client, comando, { chatId, replyTo, errorText })
 
@@ -1233,12 +1278,20 @@ async function executarGuardarNoAcervo (client, comando, deps) {
   let guardado
   try {
     const buffer = await baixarBuffer(client, entrada.node, entrada.tipo, limiteBytes)
+    // `substituir`: o arquivo novo toma o lugar do que já tem o mesmo caminho.
+    // Só depois de baixar com sucesso — apagar antes e falhar o download
+    // deixaria quem tinha uma foto sem foto nenhuma. (O acervo não deduplica:
+    // dois no mesmo caminho e `porCaminho` devolveria o primeiro, o velho.)
+    const anterior = substituir && nome ? acervo.porCaminho(pasta ? `${pasta}/${nome}` : nome) : null
     guardado = acervo.guardar(buffer, {
       mimetype: entrada.node?.mimetype || entrada.mimetype || null,
       name: nome || entrada.node?.fileName || null,
       description: descricao || null,
       folder: pasta || null
     })
+    if (anterior && anterior.id !== guardado.id) {
+      try { acervo.remover(anterior.id) } catch { /* já tinha sumido: o novo está guardado */ }
+    }
   } catch (erro) {
     if (erro?.code === 'LCN_SEM_VAGA') throw erro
     // O erro do acervo é acionável por quem mandou: "tipo não aceito",
@@ -2310,7 +2363,7 @@ async function executarEnvioDeArquivo (client, comando, deps) {
       if (payload.viewOnce && (conteudo.type === 'image' || conteudo.type === 'video' || conteudo.type === 'audio')) {
         conteudo.viewOnce = true
       }
-      return enviarERegistrar(client, payload.chatId, conteudo, opcoesDeEnvio(payload))
+      return enviarComCanal(payload, (p) => enviarERegistrar(client, p.chatId, conteudo, opcoesDeEnvio(p)))
     }),
     TIMEOUT_ENVIO_MS,
     `timeout ao enviar o arquivo do comando ${comando.id}`

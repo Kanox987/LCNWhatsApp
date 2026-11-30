@@ -80,7 +80,9 @@ const LINHA_DO_MENU = '/menu'
 // Desde a v2 do config-menu o mesmo template muda qualquer campo, em qualquer
 // conversa, então o rótulo deixou de dizer "o texto" e "desta conversa".
 const LINHA_DO_CONFIG = '/configmenu'
-const PAR_DO_MENU = [LINHA_DO_MENU, LINHA_DO_CONFIG].sort()
+// O filtro por pessoa vem ligado: quem não é dono não vê o /configmenu (só dono),
+// então aqui sobra só o próprio /menu.
+const PAR_DO_MENU = [LINHA_DO_MENU].sort()
 
 function textoDoMenu (resultado) {
   const menu = resultado.results.find((r) => r.automationId === ID_DO_MENU)
@@ -100,7 +102,7 @@ try {
   const semNadaEmEscopo = await avaliarEvento(db, eventoMenu({ chatId: '5511000000001@s.whatsapp.net', msgId: 'M1' }))
   check('o /menu responde num chat sem nenhuma OUTRA automação escopada (escopo declarado, não bypass)',
     !!textoDoMenu(semNadaEmEscopo), textoDoMenu(semNadaEmEscopo))
-  check('e ali ele lista a si mesmo e o par dele, os únicos publicados naquela conversa',
+  check('e ali ele lista só a si mesmo (o config é só dono e some para quem não é), o único visível naquela conversa',
     JSON.stringify(itensDoMenu(semNadaEmEscopo)) === JSON.stringify(PAR_DO_MENU),
     JSON.stringify(itensDoMenu(semNadaEmEscopo)))
 

@@ -323,8 +323,15 @@ function soDigitos (jid) {
 // O link sai pronto porque é o que um "/dow" marcando uma mensagem precisa.
 function montarCitacao (evento) {
   const ref = evento?.message?.quotedRef
-  if (!ref?.participant && !ref?.text) return {}
+  if (!ref?.participant && !ref?.text && !ref?.channel) return {}
   const citacao = {}
+  if (ref.channel?.jid) {
+    citacao.channelId = ref.channel.jid
+    citacao.channelName = ref.channel.name || ''
+  }
+  // O que a mensagem marcada trouxe (tipo de conteúdo), para um aviso de "não
+  // achei canal" dizer o que chegou em vez de só negar.
+  if (Array.isArray(ref.forms) && ref.forms.length) citacao.forms = ref.forms.join(', ')
   if (ref.participant) {
     citacao.sender = ref.participant
     citacao.number = soDigitos(ref.participant)
@@ -2036,6 +2043,36 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
         return 'success'
       }
 
+      // A FOTO DO MENU vem como MÍDIA — enviada com o comando na legenda, ou
+      // uma foto respondida com o comando. O motor não toca em bytes: manda
+      // guardar no acervo, num nome que só depende de ONDE vale (assim a foto
+      // nova toma o lugar da antiga), e grava o caminho na configuração. Se o
+      // arquivo não puder ser guardado, o gateway avisa a pessoa, e o menu cai
+      // para texto quando o arquivo não existe.
+      if (campo === 'photo') {
+        const citada = evento.message?.quotedMediaRef
+        const mediaRef = evento.message?.mediaRef || citada?.token
+        if (mediaRef) {
+          const nome = `menu-${alvo.scopeKind}-${alvo.scopeId}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 56)
+          comandos.push({
+            commandType: 'acervo.save',
+            payload: {
+              chatId: evento.chat.id,
+              mediaRef,
+              sourceKind: evento.message?.mediaRef ? evento.message.kind : (citada?.mediaKind || null),
+              replyTo: referenciaDoLink(evento),
+              pasta: 'menu-foto',
+              nome,
+              descricao: 'Foto do menu',
+              substituir: true,
+              okText: no.config?.confirmText || 'Foto do menu atualizada.'
+            }
+          })
+          gravarConfigDeMenu(db, alvo, { ...lerConfigDeMenu(db, alvo), photo: `menu-foto/${nome}` })
+          return 'success'
+        }
+      }
+
       // Comando sozinho só explica. Para gravar em branco há "em branco" (ou
       // aspas vazias) — ver `valorDoComando`.
       if (!resto) return explicar()
@@ -2093,6 +2130,24 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
       // salvar da antiga aba Menu do painel (removida) deixava o /menu mudo e
       // engasgado em vez de mudo e limpo.
       if (!menu.texto) return 'success'
+      // FOTO NO MENU: a foto vai e o menu é a legenda. Legenda tem teto no
+      // WhatsApp; menu maior que isso manda a foto sozinha e o texto depois.
+      // Foto que sumiu do acervo cai para o texto (o `notFoundText` do envio).
+      if (menu.config.photo) {
+        const cabe = menu.texto.length <= LEGENDA_MAXIMA
+        comandos.push({
+          commandType: 'whatsapp.sendFile',
+          payload: {
+            chatId: evento.chat.id,
+            caminho: menu.config.photo,
+            ...(cabe ? { caption: menu.texto, notFoundText: menu.texto } : {})
+          }
+        })
+        if (!cabe) {
+          comandos.push({ commandType: 'whatsapp.reply', payload: { chatId: evento.chat.id, text: menu.texto } })
+        }
+        return 'success'
+      }
       comandos.push({
         commandType: 'whatsapp.reply',
         payload: { chatId: evento.chat.id, text: menu.texto }
@@ -2360,7 +2415,27 @@ export function aplicarScheduling (comandos, documento) {
 
 function executarFluxo (db, documento, triggerId, evento, retomada = null) {
   const comandos = montarFluxo(db, documento, triggerId, evento, retomada)
+  carimbarCanal(db, comandos, evento)
   return aplicarScheduling(comandos, documento)
+}
+
+// "CANAL DO BOT": toda mensagem de texto do bot nesta conversa sai como se
+// tivesse sido encaminhada de um canal. O selo vive no contexto da mensagem
+// (gatewayExecutor.js `contextoDeCanal`); o motor só diz QUAL canal, conforme a
+// cascata do menu (conversa > todos os grupos/todo o privado). Ligado só se
+// alguém configurou, e nunca em conversa de canal.
+//
+// Vale para texto e arquivo; botão, enquete e menu interativo seguem sem selo,
+// porque o selo vem junto do conteúdo e esses têm formato próprio.
+const COMANDOS_COM_SELO = new Set(['whatsapp.reply', 'whatsapp.sendFile'])
+function carimbarCanal (db, comandos, evento) {
+  const chat = evento?.chat
+  if (!chat?.id || chat.id.endsWith('@newsletter')) return
+  const candidatos = comandos.filter((c) => COMANDOS_COM_SELO.has(c.commandType) && !c.payload?.channel)
+  if (!candidatos.length) return
+  const canal = resolverConfigDeMenu(db, chat).channel
+  if (!canal?.jid) return
+  for (const comando of candidatos) comando.payload.channel = { jid: canal.jid, name: canal.name || '' }
 }
 
 function montarFluxo (db, documento, triggerId, evento, retomada = null) {
@@ -2601,7 +2676,7 @@ function candidatosPublicados (db) {
 // `família:` (ou com ela em branco) não tem onde morar nele: fica de fora, e
 // continua respondendo normalmente. E entre os que têm, só as famílias que o
 // menu daquela conversa deixa mostrar (`families` na configuração do menu).
-function automacoesVisiveisEm (db, chatDoEvento, familiasPermitidas = null) {
+function automacoesVisiveisEm (db, chatDoEvento, familiasPermitidas = null, quemPede = null) {
   const linhas = db.prepare(`
     SELECT a.id AS automation_id, a.active_revision_id, r.doc_json
     FROM automations a
@@ -2630,6 +2705,10 @@ function automacoesVisiveisEm (db, chatDoEvento, familiasPermitidas = null) {
     if (!familia) continue
     if (familiasPermitidas && !familiasPermitidas.has(normalizarFamilia(familia))) continue
     const trigger = acharTrigger(documento)
+    // SÓ O QUE QUEM PEDIU PODE USAR. A mesma régua do portão que decide se o
+    // comando roda (dono, admin do grupo, lista) — reaproveitada, não
+    // reescrita, para o menu nunca discordar do que o comando faria.
+    if (quemPede && !quemPodeUsar(db, quemPede, trigger?.config)) continue
     const rotulo = documento.display?.menuLabel || trigger?.config?.command
     // Regra automática (anti-link e afins) não é um comando que alguém digita,
     // então não vira linha no menu — a não ser que quem instalou tenha dado um
@@ -2643,6 +2722,14 @@ function automacoesVisiveisEm (db, chatDoEvento, familiasPermitidas = null) {
     })
   }
   return visiveis
+}
+
+const LEGENDA_MAXIMA = 1000
+
+function quemPodeUsar (db, evento, config) {
+  if (config?.requireOwner === true &&
+    !podeUsarComandoRestrito(db, evento?.sender?.id, { souEuMesmo: evento?.sender?.authoredBySelf === true })) return false
+  return passaAcessoDoGatilho(db, evento, config)
 }
 
 function numerarLinhas (texto) {
@@ -2687,7 +2774,13 @@ function agruparPorFamilia (itens) {
 // documento de automação produz menus diferentes em grupos diferentes.
 function renderizarMenu (db, acao, evento) {
   const config = resolverConfigDeMenu(db, evento.chat, acao.config)
-  const visiveis = automacoesVisiveisEm(db, evento.chat, familiasDoMenu(config))
+  // MENU ESTÁTICO: o texto que o dono escreveu, do jeito que escreveu. Vale
+  // antes de qualquer outra regra (inclusive "sem comando"): é dele, não do
+  // sistema. Estático sem texto cai para o automático, que ao menos responde.
+  if (config.mode === 'static' && config.staticText) {
+    return { config, itens: [], texto: config.staticText }
+  }
+  const visiveis = automacoesVisiveisEm(db, evento.chat, familiasDoMenu(config), config.onlyAvailable ? evento : null)
 
   if (!visiveis.length) {
     return { config, itens: [], texto: config.emptyText }

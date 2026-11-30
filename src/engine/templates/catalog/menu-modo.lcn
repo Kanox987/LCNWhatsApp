@@ -1,0 +1,36 @@
+template menu-modo v1
+  nome: Tipo de menu (automático ou fixo)
+  descrição: Alterna o menu entre automático (montado pelos comandos instalados) e estático (texto escrito por você, definido com o comando de texto do menu).
+  categoria: configuracoes
+
+automação
+  nome: Tipo de menu (automático ou fixo)
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Menu automático ou estático (só o dono)
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato ou com argumentos
+  quem: qualquer um
+  só dono
+
+  configura menu
+    campo: mode
+    onde vale: {{params.ondeVale}}
+    confirma: "{{params.confirmText}}"
+
+configurável
+  command: texto = "/menutipo"
+    rótulo: Comando
+    ajuda: Escreva "automático" ou "estático". Exemplo: /menutipo estático
+  ondeVale: opção (chat, group_default, direct_default, other) = "chat"
+    rótulo: Onde vale
+    ajuda: chat = só a conversa onde o comando foi usado, group_default = todos os grupos, direct_default = todo o privado, other = outra conversa (escreva o número ou o id dela logo depois do comando).
+  confirmText: texto = "Tipo de menu atualizado."
+    rótulo: Confirmação
+    ajuda: Resposta enviada quando a configuração é salva.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, configurar

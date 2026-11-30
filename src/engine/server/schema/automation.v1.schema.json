@@ -2254,7 +2254,7 @@
           "additionalProperties": false,
           "properties": {
             "field": {
-              "description": "Propriedade do menu a alterar: 'header' (cabeçalho), 'footer' (rodapé), 'emptyText' (sem comandos), 'buttonTitle' (botão), 'format' (formato), 'numbered' (numeração: sim ou não), 'families' (famílias mostradas, separadas por vírgula, ou 'todas') ou 'reset' (apaga a configuração daquele alvo e ele volta a herdar). Depois do comando, 'herdar' tira só aquele campo do alvo (volta a seguir o nível de cima) e 'em branco' grava texto vazio nos campos de texto; entre aspas, as duas palavras valem como texto comum. Sem a linha, vale 'header' (cabeçalho).",
+              "description": "Propriedade do menu a alterar: 'header' (cabeçalho), 'footer' (rodapé), 'emptyText' (sem comandos), 'buttonTitle' (botão), 'format' (formato), 'numbered' (numeração: sim ou não), 'families' (famílias mostradas, separadas por vírgula, ou 'todas'), 'onlyAvailable' (sim: cada pessoa vê só os comandos que pode usar), 'mode' (automático ou estático), 'staticText' (texto do menu estático), 'channel' (ID do canal para o selo de encaminhada, ou 'desligar'), 'photo' (foto enviada com o menu; a mídia vem na mensagem ou na citada) ou 'reset' (apaga a configuração daquele alvo e ele volta a herdar). Depois do comando, 'herdar' tira só aquele campo do alvo (volta a seguir o nível de cima) e 'em branco' grava texto vazio nos campos de texto; entre aspas, as duas palavras valem como texto comum. Sem a linha, vale 'header' (cabeçalho).",
               "default": "header",
               "enum": [
                 "header",
@@ -2264,6 +2264,11 @@
                 "format",
                 "numbered",
                 "families",
+                "onlyAvailable",
+                "mode",
+                "staticText",
+                "channel",
+                "photo",
                 "reset"
               ]
             },

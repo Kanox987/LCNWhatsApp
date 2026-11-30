@@ -20,8 +20,21 @@ const PADRAO = Object.freeze({
   header: 'Comandos disponíveis:',
   footer: '',
   emptyText: 'Nenhum comando disponível por aqui ainda.',
-  buttonTitle: 'Ver comandos'
+  buttonTitle: 'Ver comandos',
+  // Menu montado a partir dos comandos. `static` mostra o texto de `staticText`.
+  mode: 'auto',
+  staticText: '',
+  // Só lista o que QUEM PEDIU pode usar (comando de dono some para o membro,
+  // comando de admin some para quem não é admin). Padrão ligado: anunciar o
+  // que a pessoa não pode usar é o menu mentindo; quem quiser ver tudo desliga.
+  onlyAvailable: true,
+  // Canal de onde as mensagens do bot parecem encaminhadas. Vazio = desligado.
+  channel: '',
+  // Caminho no acervo da foto que leva o menu como legenda. Vazio = só texto.
+  photo: ''
 })
+
+export const MODOS = Object.freeze(['auto', 'static'])
 
 function lerJson (db, scopeKind, scopeId, chave) {
   const linha = db.prepare('SELECT value_json FROM entity_attributes WHERE scope_kind = ? AND scope_id = ? AND key = ?')
@@ -47,6 +60,15 @@ function limpar (bruto) {
   }
   const familias = limparFamilias(bruto.families)
   if (familias !== undefined) limpo.families = familias
+  if (MODOS.includes(bruto.mode)) limpo.mode = bruto.mode
+  if (typeof bruto.staticText === 'string') limpo.staticText = bruto.staticText
+  if (typeof bruto.onlyAvailable === 'boolean') limpo.onlyAvailable = bruto.onlyAvailable
+  if (typeof bruto.photo === 'string') limpo.photo = bruto.photo
+  // '' desliga de propósito (e vale mais que o padrão do tipo de conversa).
+  if (bruto.channel === '') limpo.channel = ''
+  else if (typeof bruto.channel?.jid === 'string' && ehIdDeCanal(bruto.channel.jid)) {
+    limpo.channel = { jid: bruto.channel.jid, name: typeof bruto.channel.name === 'string' ? bruto.channel.name.slice(0, 120) : '' }
+  }
   return limpo
 }
 
@@ -110,6 +132,29 @@ export function lerFormato (texto) {
   return FORMATO_POR_PALAVRA[semAcento(texto)] || null
 }
 
+export const ehIdDeCanal = (texto) => /^[0-9A-Za-z._-]{5,64}@newsletter$/.test(String(texto ?? '').trim())
+
+// O modo como alguém escreve: "automático" monta pelos comandos; "estático"
+// mostra o texto guardado.
+const MODO_POR_PALAVRA = Object.freeze({
+  auto: 'auto', automatico: 'auto', automatica: 'auto', comandos: 'auto',
+  static: 'static', estatico: 'static', estatica: 'static', fixo: 'static', texto: 'static'
+})
+export function lerModo (texto) {
+  return MODO_POR_PALAVRA[semAcento(texto)] || null
+}
+
+// "ID [nome do canal]" — o id pode vir com ou sem o @newsletter.
+export function lerCanal (texto) {
+  const bruto = String(texto ?? '').trim()
+  const palavra = semAcento(bruto)
+  if (['desligar', 'desliga', 'nenhum', 'sem canal', 'off', 'nao'].includes(palavra)) return { desligar: true }
+  const [primeiro, ...resto] = bruto.split(/\s+/)
+  const jid = /@newsletter$/.test(primeiro) ? primeiro : `${primeiro}@newsletter`
+  if (!ehIdDeCanal(jid)) return null
+  return { jid, name: resto.join(' ').trim() }
+}
+
 export const CAMPOS_DE_TEXTO = Object.freeze(['header', 'footer', 'emptyText', 'buttonTitle'])
 
 // O VALOR QUE O COMANDO `configura menu` VAI GRAVAR, a partir do que a pessoa
@@ -146,6 +191,26 @@ export function valorDoComando (campo, argumento) {
     const numerar = lerNumeracao(bruto)
     return numerar === null ? { erro: 'Numeração: escreva sim ou não depois do comando (ou herdar, para seguir o padrão).' } : { valor: numerar }
   }
+  if (campo === 'onlyAvailable') {
+    const sim = lerNumeracao(bruto)
+    return sim === null ? { erro: 'Escreva sim (só os comandos que a pessoa pode usar) ou não (todos) depois do comando.' } : { valor: sim }
+  }
+  if (campo === 'mode') {
+    const modo = lerModo(bruto)
+    return modo ? { valor: modo } : { erro: 'Escreva automático (monta pelos comandos) ou estático (mostra o seu texto) depois do comando.' }
+  }
+  if (campo === 'staticText') {
+    const entreAspas = bruto.match(/^["“”](.*)["“”]$/s)
+    return { valor: entreAspas ? entreAspas[1] : bruto }
+  }
+  if (campo === 'channel') {
+    const canal = lerCanal(bruto)
+    if (!canal) return { erro: 'Escreva o id do canal (o que o comando de id mostra) e, se quiser, o nome dele. Para tirar: desligar.' }
+    return canal.desligar ? { valor: '' } : { valor: { jid: canal.jid, name: canal.name } }
+  }
+  if (campo === 'photo') {
+    return ['desligar', 'desliga', 'nenhuma', 'sem foto'].includes(semAcento(bruto)) ? { valor: '' } : { erro: 'Mande a foto com o comando na legenda (ou responda uma foto com o comando). Para tirar: desligar.' }
+  }
   // `families`: o texto vai como foi escrito; `limpar` separa por vírgula,
   // normaliza e entende "todas".
   return { valor: bruto }
@@ -161,7 +226,12 @@ export function usoDoCampo (campo, comOutraConversa = false) {
     buttonTitle: 'o título novo do botão',
     format: 'o formato: texto ou com botões',
     numbered: 'sim ou não',
-    families: 'as famílias, separadas por vírgula, ou todas'
+    families: 'as famílias, separadas por vírgula, ou todas',
+    onlyAvailable: 'sim (só o que a pessoa pode usar) ou não (todos os comandos)',
+    mode: 'automático (monta pelos comandos) ou estático (mostra o seu texto)',
+    staticText: 'o texto do menu',
+    channel: 'o id do canal e, se quiser, o nome dele (ou desligar)',
+    photo: 'desligar — para pôr a foto, mande a foto com o comando na legenda'
   }
   // Só chega aqui com outra conversa: nos outros alvos, voltar ao padrão não
   // precisa de nada depois do comando.

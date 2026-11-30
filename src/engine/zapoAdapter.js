@@ -225,6 +225,28 @@ function dadosDaMidia (msgBruta, msg, kind, marcadaComoViewOnce) {
 // ideia de acharCitacaoGenerica, mas devolvendo só
 // endereçamento (nunca o conteúdo da mídia citada, que não precisa vazar
 // pro motor).
+// De qual CANAL uma mensagem foi encaminhada. O WhatsApp põe isso em
+// `contextInfo.forwardedNewsletterMessageInfo` do nó de conteúdo; olha todos os
+// nós, porque o nome do nó muda com o tipo da mensagem (texto, foto, vídeo...).
+export function acharCanalEncaminhado (msg) {
+  if (!msg || typeof msg !== 'object') return null
+  const internas = [msg, desembrulhar(msg)].filter(Boolean)
+  for (const interna of internas) {
+    for (const [chave, node] of Object.entries(interna)) {
+      if (chave === 'messageContextInfo') continue
+      const info = node?.contextInfo?.forwardedNewsletterMessageInfo
+      if (info?.newsletterJid) {
+        return {
+          jid: String(info.newsletterJid),
+          name: typeof info.newsletterName === 'string' ? info.newsletterName : '',
+          ...(info.serverMessageId != null ? { serverMessageId: Number(info.serverMessageId) } : {})
+        }
+      }
+    }
+  }
+  return null
+}
+
 function construirQuotedRef (msg) {
   if (!msg) return undefined
   for (const [chave, node] of Object.entries(msg)) {
@@ -242,7 +264,12 @@ function construirQuotedRef (msg) {
         id: contextInfo.stanzaId,
         // Mesmo problema do mentionedJid: o autor da citação pode vir como LID.
         participant: lidMap.paraTelefone(contextInfo.participant) || contextInfo.participant,
-        ...(typeof textoCitado === 'string' && textoCitado ? { text: textoCitado } : {})
+        ...(typeof textoCitado === 'string' && textoCitado ? { text: textoCitado } : {}),
+        // Se a mensagem marcada veio de um canal, o id do canal vai junto: é o
+        // que o comando de "id do canal" devolve. `forms` diz o que chegou,
+        // para o aviso de "não achei canal" poder ser específico.
+        ...(acharCanalEncaminhado(contextInfo.quotedMessage) ? { channel: acharCanalEncaminhado(contextInfo.quotedMessage) } : {}),
+        forms: Object.keys(desembrulhar(contextInfo.quotedMessage) || contextInfo.quotedMessage || {}).slice(0, 6)
       }
     }
   }

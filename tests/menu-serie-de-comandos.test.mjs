@@ -1,0 +1,142 @@
+// A CONFIGURAÇÃO DO MENU COMO SÉRIE DE COMANDOS.
+//
+// Em vez de um comando só, cada coisa do menu tem o seu: nome do bot, selo de
+// canal, descobrir o ID de um canal, famílias, tipo (automático/estático), texto
+// estático, filtro por pessoa e foto. Cada um é medido no caminho inteiro:
+// template instalado → mensagem no WhatsApp → o /menu (ou a resposta) mudou.
+import { abrirBanco } from '../src/engine/server/db.js'
+import { avaliarEvento } from '../src/engine/server/evaluator.js'
+import { criarApi } from '../src/engine/server/api.js'
+import { definirDono } from '../src/engine/server/owners.js'
+import { ehIdDeCanal, lerCanal, lerModo, limparConfigDeMenu as limpar, valorDoComando } from '../src/engine/server/menuConfig.js'
+import { acharCanalEncaminhado } from '../src/engine/zapoAdapter.js'
+import { executarComandos } from '../src/engine/gatewayExecutor.js'
+import { carregarCatalogo } from '../src/engine/templates/catalog.js'
+
+let falhas = 0
+const check = (nome, ok, extra) => { if (!ok) falhas++; console.log(`${ok ? '✅' : '❌'} ${nome}${extra ? ` (${extra})` : ''}`) }
+
+const db = abrirBanco(':memory:')
+const api = criarApi(db)
+const ctx = (body = null) => ({ body, query: new URLSearchParams(''), req: { headers: {} } })
+const agora = new Date().toISOString()
+db.prepare('INSERT INTO pools (id, label, created_at, updated_at) VALUES (?, ?, ?, ?)').run('p1', 'Pool', agora, agora)
+
+const NOVOS = ['menu-nome-bot', 'menu-canal-link', 'menu-id-canal', 'menu-familias', 'menu-modo', 'menu-texto-fixo', 'menu-so-disponivel', 'menu-foto']
+const todos = [...carregarCatalogo().keys()]
+check('o catálogo traz os 8 comandos novos', NOVOS.every((id) => todos.includes(id)), todos.join(','))
+
+const parametros = { menu: { poolId: 'p1' }, 'config-menu': { poolId: 'p1' } }
+for (const id of NOVOS) parametros[id] = { poolId: 'p1' }
+const instal = await api.resolver('POST', '/templates/menu/install', ctx({ scope: { include: [{ kind: 'everywhere' }] }, parameters: { menu: { poolId: 'p1' }, 'config-menu': { poolId: 'p1' } } }))
+check('o menu instala', !!instal)
+for (const id of NOVOS) {
+  try {
+    await api.resolver('POST', `/templates/${id}/install`, ctx({ scope: { include: [{ kind: 'everywhere' }] }, parameters: { [id]: { poolId: 'p1' } } }))
+    check(`${id}: instala`, true)
+  } catch (e) { check(`${id}: instala`, false, e.message) }
+}
+
+const GRUPO = '120000000000000011@g.us'
+const DONO = '5511977770000@s.whatsapp.net'
+const MEMBRO = '5511900000021@s.whatsapp.net'
+db.prepare('INSERT OR REPLACE INTO entity_attributes (scope_kind, scope_id, key, value_json, updated_at) VALUES (?,?,?,?,?)')
+  .run('group', GRUPO, 'grupo_ativo', '"sim"', agora)
+definirDono(db, DONO, true)
+
+let n = 0
+const evento = (quem, texto, extra = {}) => {
+  n++
+  return {
+    provider: 'zapo', accountId: 'acc-1', eventId: `acc-1:${GRUPO}:${quem}:e${n}`,
+    occurredAt: agora, replay: false,
+    chat: { id: GRUPO, kind: 'group' },
+    sender: { id: quem, authoredBySelf: false, ...(extra.sender || {}) },
+    message: { kind: 'text', text: texto },
+    providerRef: { provider: 'zapo', remoteJid: GRUPO, id: `e${n}` },
+    ...(extra.top || {})
+  }
+}
+const rodar = (quem, texto, extra) => avaliarEvento(db, evento(quem, texto, extra)).results
+const texto1 = (res, id) => {
+  const r = res.find((x) => x.automationId === id)
+  const c = r?.commands?.find((k) => k.commandType === 'whatsapp.reply') || r?.commands?.[0]
+  return c?.payload?.text
+}
+const menuPara = (quem, sender) => texto1(rodar(quem, '/menu', { sender }), 'menu')
+
+// --- nome do bot -----------------------------------------------------------
+check('o dono muda o nome do bot', texto1(rodar(DONO, '/nomebot Loja da Ana'), 'menu-nome-bot') === 'Nome do bot atualizado.')
+check('o menu abre com o nome novo', (menuPara(MEMBRO) || '').startsWith('*LOJA DA ANA*') || (menuPara(MEMBRO) || '').includes('LOJA DA ANA'), menuPara(MEMBRO))
+check('quem não é dono não muda o nome', texto1(rodar(MEMBRO, '/nomebot Invasor'), 'menu-nome-bot') === undefined)
+
+// --- filtro por pessoa -----------------------------------------------------
+const doMembro = menuPara(MEMBRO) || ''
+const doDono = menuPara(DONO) || ''
+check('padrão: o membro não vê comandos de dono', !doMembro.includes('/nomebot') && !doMembro.includes('/menufoto'), doMembro)
+check('o dono vê os comandos de dono', doDono.includes('/nomebot') && doDono.includes('/canallink'), doDono)
+check('o menu continua listando o /menu para o membro', doMembro.includes('/menu'))
+check('o dono desliga o filtro', texto1(rodar(DONO, '/menudisponivel não'), 'menu-so-disponivel') === 'Filtro do menu atualizado.')
+check('desligado: o membro vê tudo de novo', (menuPara(MEMBRO) || '').includes('/nomebot'))
+rodar(DONO, '/menudisponivel sim')
+check('religado: o membro volta a não ver', !(menuPara(MEMBRO) || '').includes('/nomebot'))
+
+// --- menu estático ---------------------------------------------------------
+rodar(DONO, '/menutexto Oi! Digite /ping para testar.')
+check('com texto definido e modo automático, o menu continua automático', (menuPara(MEMBRO) || '').includes('/menu') && !(menuPara(MEMBRO) || '').startsWith('Oi!'))
+check('o dono troca para estático', texto1(rodar(DONO, '/menutipo estático'), 'menu-modo') === 'Tipo de menu atualizado.')
+check('o menu sai com o texto escrito à mão', menuPara(MEMBRO) === 'Oi! Digite /ping para testar.', menuPara(MEMBRO))
+rodar(DONO, '/menutipo automático')
+check('voltando a automático, o menu é montado de novo', (menuPara(MEMBRO) || '').includes('/menu') && !(menuPara(MEMBRO) || '').startsWith('Oi!'))
+
+// --- canal -----------------------------------------------------------------
+const CANAL = '120363000000000001@newsletter'
+check('lerCanal aceita "ID nome" e acrescenta @newsletter', lerCanal('120363000000000001 Meu Canal')?.jid === CANAL && lerCanal(`${CANAL} Meu Canal`)?.name === 'Meu Canal')
+check('lerCanal: desligar liga o "sem canal"', lerCanal('desligar')?.desligar === true && lerCanal('nenhum')?.desligar === true)
+check('ehIdDeCanal reconhece só ID de canal', ehIdDeCanal(CANAL) && !ehIdDeCanal(GRUPO))
+check('lerModo entende as palavras', lerModo('estático') === 'static' && lerModo('automático') === 'auto' && lerModo('talvez') === null)
+check('limpar descarta canal inválido e mantém o desligado', limpar({ channel: { jid: 'x@g.us' } }).channel === undefined && limpar({ channel: '' }).channel === '')
+check('valorDoComando: foto só aceita "desligar" como texto', typeof valorDoComando('photo', 'oi').erro === 'string')
+
+check('o dono liga o selo de canal', texto1(rodar(DONO, `/canallink ${CANAL} Meu Canal`), 'menu-canal-link') === 'Selo de canal atualizado.')
+const respostas = rodar(MEMBRO, '/menu')
+const cmdMenu = respostas.find((r) => r.automationId === 'menu')?.commands?.[0]
+check('a resposta do bot sai com o canal carimbado', cmdMenu?.payload?.channel?.jid === CANAL, JSON.stringify(cmdMenu?.payload?.channel))
+rodar(DONO, '/canallink desligar')
+check('desligado: sem carimbo', !rodar(MEMBRO, '/menu').find((r) => r.automationId === 'menu')?.commands?.[0]?.payload?.channel)
+
+// --- ID do canal -----------------------------------------------------------
+const comCanal = evento(DONO, '/idcanal')
+comCanal.message.quotedRef = { provider: 'zapo', id: 'q1', channel: { jid: CANAL, name: 'Meu Canal' } }
+const respId = texto1(avaliarEvento(db, comCanal).results, 'menu-id-canal') || ''
+check('com mensagem de canal na citação, devolve o ID e o nome', respId.includes(CANAL) && respId.includes('Meu Canal'), respId)
+check('e sugere o comando do selo já preenchido', respId.includes(`/canallink ${CANAL}`), respId)
+const semCanal = texto1(rodar(DONO, '/idcanal'), 'menu-id-canal') || ''
+check('sem canal na citação, o comando explica', semCanal.includes('Não achei um canal') && !semCanal.includes('{{'), semCanal)
+
+// --- achar o canal na mensagem encaminhada -----------------------------------
+const msg = { extendedTextMessage: { text: 'oi', contextInfo: { forwardedNewsletterMessageInfo: { newsletterJid: CANAL, newsletterName: 'Meu Canal', serverMessageId: 7 } } } }
+const achado = acharCanalEncaminhado(msg)
+check('acharCanalEncaminhado lê o canal do contextInfo', achado?.jid === CANAL && achado?.name === 'Meu Canal', JSON.stringify(achado))
+check('mensagem comum não tem canal', !acharCanalEncaminhado({ conversation: 'oi' }))
+
+// --- gateway: selo e nova tentativa sem selo -----------------------------------
+const envios = []
+let recusar = true
+const client = { message: { send: async (...a) => { envios.push(a); if (recusar && a[2]?.contextInfo) throw new Error('recusado') } } }
+const clienteEngine = { execucoes: { confirmar: async () => {} } }
+await executarComandos(client, [{ id: 'c1', commandType: 'whatsapp.reply', payload: { chatId: MEMBRO, text: 'oi', channel: { jid: CANAL, name: 'Meu Canal' } } }], clienteEngine)
+check('o primeiro envio leva o selo de canal', envios[0]?.[2]?.contextInfo?.raw?.forwardedNewsletterMessageInfo?.newsletterJid === CANAL)
+check('recusado, tenta de novo sem o selo', envios.length === 2 && !envios[1]?.[2]?.contextInfo, String(envios.length))
+envios.length = 0
+recusar = false
+await executarComandos(client, [{ id: 'c2', commandType: 'whatsapp.reply', payload: { chatId: MEMBRO, text: 'oi' } }], clienteEngine)
+check('sem canal no payload, nada de contextInfo', envios.length === 1 && !envios[0]?.[2]?.contextInfo)
+
+// --- foto --------------------------------------------------------------------
+const semMidia = rodar(DONO, '/menufoto')
+check('/menufoto sem foto explica o que fazer', /foto/i.test(texto1(semMidia, 'menu-foto') || ''), texto1(semMidia, 'menu-foto'))
+check('/menufoto desligar é aceito', typeof texto1(rodar(DONO, '/menufoto desligar'), 'menu-foto') === 'string')
+
+console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTODOS OS CASOS PASSARAM')
+process.exit(falhas ? 1 : 0)

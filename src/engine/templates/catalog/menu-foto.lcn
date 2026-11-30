@@ -1,0 +1,36 @@
+template menu-foto v1
+  nome: Foto do menu
+  descrição: Define a foto que vai junto com o menu, com o texto do menu como legenda. Mande uma foto com o comando na legenda, ou responda uma foto com o comando. "desligar" tira a foto.
+  categoria: configuracoes
+
+automação
+  nome: Foto do menu
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Define a foto que acompanha o menu (só o dono)
+  pool: {{params.poolId}}
+  acessa: texto, foto
+  casa: exato ou com argumentos
+  quem: qualquer um
+  só dono
+
+  configura menu
+    campo: photo
+    onde vale: {{params.ondeVale}}
+    confirma: "{{params.confirmText}}"
+
+configurável
+  command: texto = "/menufoto"
+    rótulo: Comando
+    ajuda: Mande a foto com o comando na legenda, ou responda uma foto com ele. Para tirar: /menufoto desligar.
+  ondeVale: opção (chat, group_default, direct_default, other) = "chat"
+    rótulo: Onde vale
+    ajuda: chat = só a conversa onde o comando foi usado, group_default = todos os grupos, direct_default = todo o privado, other = outra conversa (escreva o número ou o id dela logo depois do comando).
+  confirmText: texto = "Foto do menu atualizada."
+    rótulo: Confirmação
+    ajuda: Resposta enviada quando a configuração é salva.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, configurar

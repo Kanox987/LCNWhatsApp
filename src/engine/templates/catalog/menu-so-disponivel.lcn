@@ -1,0 +1,36 @@
+template menu-so-disponivel v1
+  nome: Menu só com o que a pessoa pode usar
+  descrição: Liga ou desliga o filtro do menu: ligado, cada pessoa vê só os comandos que pode usar (membros não veem os de admin, ninguém além do dono vê os de dono).
+  categoria: configuracoes
+
+automação
+  nome: Menu só com o que a pessoa pode usar
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Mostra a cada pessoa só o que ela pode usar (só o dono)
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato ou com argumentos
+  quem: qualquer um
+  só dono
+
+  configura menu
+    campo: onlyAvailable
+    onde vale: {{params.ondeVale}}
+    confirma: "{{params.confirmText}}"
+
+configurável
+  command: texto = "/menudisponivel"
+    rótulo: Comando
+    ajuda: Escreva "sim" para filtrar por pessoa ou "não" para mostrar tudo. Exemplo: /menudisponivel sim
+  ondeVale: opção (chat, group_default, direct_default, other) = "chat"
+    rótulo: Onde vale
+    ajuda: chat = só a conversa onde o comando foi usado, group_default = todos os grupos, direct_default = todo o privado, other = outra conversa (escreva o número ou o id dela logo depois do comando).
+  confirmText: texto = "Filtro do menu atualizado."
+    rótulo: Confirmação
+    ajuda: Resposta enviada quando a configuração é salva.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, configurar
