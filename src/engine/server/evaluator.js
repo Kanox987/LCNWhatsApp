@@ -15,7 +15,7 @@ import { adicionarNaLista, estaNaLista, listasDa, membrosDaLista, normalizarNome
 import { anotarUso, contarUsos, lerJanela, limparUsos } from './registroDeUsos.js'
 import { criarServicoDeEnquetes } from './enquetesService.js'
 import { ehChaveReservada, motivoDeRecusa } from './chavesReservadas.js'
-import { CHAVE_MENU, alvoDaConversa, alvoDeConfig, apagarConfigDeMenu, familiasDoMenu, gravarConfigDeMenu, lerConfigDeMenu, normalizarFamilia, resolverConfigDeMenu, usoDoCampo, valorDoComando } from './menuConfig.js'
+import { CHAVE_MENU, alvoDaConversa, alvoDeConfig, apagarConfigDeMenu, familiasDoMenu, gravarConfigDeMenu, lerConfigDeMenu, normalizarFamilia, perguntaDoCampo, resolverConfigDeMenu, usoDoCampo, valorDoComando } from './menuConfig.js'
 import {
   ErroDeContador,
   aplicarNasVariaveis,
@@ -2069,6 +2069,28 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
             }
           })
           gravarConfigDeMenu(db, alvo, { ...lerConfigDeMenu(db, alvo), photo: `menu-foto/${nome}` })
+          return 'success'
+        }
+      }
+
+      // Comando sozinho, num campo de ESCOLHA, PERGUNTA com botões. Tocar no
+      // botão manda de volta o mesmo comando com o valor, como texto comum —
+      // então a gravação é o caminho de sempre. Com "outra conversa" o endereço
+      // vem na frente do valor e o botão o perderia; ali só explica.
+      if (!resto && destino !== 'other') {
+        const comando = String(contexto.message?.text || '').trim().split(/\s+/)[0]
+        const pergunta = perguntaDoCampo(campo, comando, resolverConfigDeMenu(db, evento.chat))
+        if (pergunta && comando) {
+          comandos.push({
+            commandType: 'whatsapp.buttons',
+            payload: {
+              chatId: evento.chat.id,
+              text: pergunta.texto,
+              buttons: pergunta.botoes,
+              fallbackText: `${pergunta.texto}\n${pergunta.botoes.map((b) => `${b.id} (${b.text})`).join('\n')}`,
+              ...(referenciaDaPropria(evento) ? { replyTo: referenciaDaPropria(evento) } : {})
+            }
+          })
           return 'success'
         }
       }

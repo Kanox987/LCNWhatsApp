@@ -76,9 +76,9 @@ const doDono = menuPara(DONO) || ''
 check('padrão: o membro não vê comandos de dono', !doMembro.includes('/nomebot') && !doMembro.includes('/menufoto'), doMembro)
 check('o dono vê os comandos de dono', doDono.includes('/nomebot') && doDono.includes('/canallink'), doDono)
 check('o menu continua listando o /menu para o membro', doMembro.includes('/menu'))
-check('o dono desliga o filtro', texto1(rodar(DONO, '/menudisponivel não'), 'menu-so-disponivel') === 'Filtro do menu atualizado.')
+check('o dono desliga o filtro', texto1(rodar(DONO, '/menudisponivel 0'), 'menu-so-disponivel') === 'Filtro do menu atualizado.')
 check('desligado: o membro vê tudo de novo', (menuPara(MEMBRO) || '').includes('/nomebot'))
-rodar(DONO, '/menudisponivel sim')
+rodar(DONO, '/menudisponivel 1')
 check('religado: o membro volta a não ver', !(menuPara(MEMBRO) || '').includes('/nomebot'))
 
 // --- menu estático ---------------------------------------------------------
@@ -88,6 +88,16 @@ check('o dono troca para estático', texto1(rodar(DONO, '/menutipo estático'), 
 check('o menu sai com o texto escrito à mão', menuPara(MEMBRO) === 'Oi! Digite /ping para testar.', menuPara(MEMBRO))
 rodar(DONO, '/menutipo automático')
 check('voltando a automático, o menu é montado de novo', (menuPara(MEMBRO) || '').includes('/menu') && !(menuPara(MEMBRO) || '').startsWith('Oi!'))
+
+// --- comando sozinho pergunta com botões --------------------------------------
+const perg = (texto) => rodar(DONO, texto).find((r) => r.automationId === texto.slice(1).replace('menutipo', 'menu-modo').replace('menudisponivel', 'menu-so-disponivel'))?.commands?.[0]
+const pTipo = perg('/menutipo')
+check('/menutipo sozinho devolve uma pergunta com botões', pTipo?.commandType === 'whatsapp.buttons' && pTipo.payload.buttons.length === 2, JSON.stringify(pTipo?.payload?.buttons))
+check('os botões voltam como o mesmo comando com o valor', pTipo?.payload?.buttons?.[1]?.id === '/menutipo estático')
+const pDisp = perg('/menudisponivel')
+check('/menudisponivel sozinho pergunta Ligar (1) / Desligar (0)', pDisp?.payload?.buttons?.map((b) => b.id).join() === '/menudisponivel 1,/menudisponivel 0')
+check('a pergunta mostra o estado de agora', /Agora: ligado/.test(pDisp?.payload?.text || ''), pDisp?.payload?.text)
+check('texto sem escolha (/nomebot) continua só explicando', rodar(DONO, '/nomebot').find((r) => r.automationId === 'menu-nome-bot')?.commands?.[0]?.commandType === 'whatsapp.reply')
 
 // --- canal -----------------------------------------------------------------
 const CANAL = '120363000000000001@newsletter'

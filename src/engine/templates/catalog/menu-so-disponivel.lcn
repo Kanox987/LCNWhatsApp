@@ -22,7 +22,7 @@ automação
 configurável
   command: texto = "/menudisponivel"
     rótulo: Comando
-    ajuda: Escreva "sim" para filtrar por pessoa ou "não" para mostrar tudo. Exemplo: /menudisponivel sim
+    ajuda: Mande o comando sozinho e toque num botão, ou escreva 1 (cada pessoa vê só o que pode usar) ou 0 (todos veem tudo). Exemplo: /menudisponivel 1
   ondeVale: opção (chat, group_default, direct_default, other) = "chat"
     rótulo: Onde vale
     ajuda: chat = só a conversa onde o comando foi usado, group_default = todos os grupos, direct_default = todo o privado, other = outra conversa (escreva o número ou o id dela logo depois do comando).

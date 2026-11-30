@@ -225,9 +225,9 @@ export function usoDoCampo (campo, comOutraConversa = false) {
     emptyText: 'o texto para quando não houver comando',
     buttonTitle: 'o título novo do botão',
     format: 'o formato: texto ou com botões',
-    numbered: 'sim ou não',
+    numbered: '1 (numerar) ou 0 (não numerar)',
     families: 'as famílias, separadas por vírgula, ou todas',
-    onlyAvailable: 'sim (só o que a pessoa pode usar) ou não (todos os comandos)',
+    onlyAvailable: '1 (só o que a pessoa pode usar) ou 0 (todos os comandos)',
     mode: 'automático (monta pelos comandos) ou estático (mostra o seu texto)',
     staticText: 'o texto do menu',
     channel: 'o id do canal e, se quiser, o nome dele (ou desligar)',
@@ -300,5 +300,30 @@ export function alvoDeConfig (kind, id) {
   if (kind === 'direct_default') return { scopeKind: 'global', scopeId: ID_GLOBAL, key: CHAVE_MENU_PADRAO_PRIVADO }
   if (kind === 'group' && id) return { scopeKind: 'group', scopeId: id, key: CHAVE_MENU }
   if (kind === 'contact' && id) return { scopeKind: 'contact', scopeId: id, key: CHAVE_MENU }
+  return null
+}
+
+// A PERGUNTA de um campo de escolha, para o comando sozinho (sem valor). Cada
+// botão volta como o mesmo comando com o valor escrito. `null` para os campos
+// de texto, que continuam só explicando.
+export function perguntaDoCampo (campo, comando, config = {}) {
+  const sim = (texto, atual) => ({
+    texto: `${texto}\nAgora: ${atual ? 'ligado' : 'desligado'}.`,
+    botoes: [{ id: `${comando} 1`, text: 'Ligar (1)' }, { id: `${comando} 0`, text: 'Desligar (0)' }]
+  })
+  if (campo === 'onlyAvailable') return sim('Mostrar a cada pessoa só os comandos que ela pode usar?', config.onlyAvailable !== false)
+  if (campo === 'numbered') return sim('Numerar os comandos do menu?', config.numbered === true)
+  if (campo === 'mode') {
+    return {
+      texto: `Como o menu deve ser montado?\nAgora: ${config.mode === 'static' ? 'estático (texto escrito por você)' : 'automático (pelos comandos)'}.`,
+      botoes: [{ id: `${comando} automático`, text: 'Automático' }, { id: `${comando} estático`, text: 'Estático' }]
+    }
+  }
+  if (campo === 'format') {
+    return {
+      texto: `Em que formato o menu sai?\nAgora: ${config.format === 'interactive' ? 'com botões' : 'texto'}.`,
+      botoes: [{ id: `${comando} texto`, text: 'Texto' }, { id: `${comando} com botões`, text: 'Com botões' }]
+    }
+  }
   return null
 }
