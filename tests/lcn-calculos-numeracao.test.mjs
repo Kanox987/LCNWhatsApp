@@ -233,7 +233,7 @@ try {
     const rev = db.prepare('SELECT active_revision_id AS id FROM automations WHERE id = ?').get(doc.id).id
     const r = avaliarEvento(db, ev).results.find((x) => x.automationId === doc.id)
     const p = r.commands[0].payload
-    igual(`${formato}: cabeçalho e rodapé ficam fora da numeração`, p.fallbackText || p.text, 'Escolha\n\n*Testes*\n1. /alfa\n2. /beta\n\nFim')
+    igual(`${formato}: cabeçalho e rodapé ficam fora da numeração`, p.fallbackText || p.text, '*ESCOLHA*\n\n*TESTES*\n1. /alfa\n2. /beta\n\nFim')
     if (formato === 'com botões') igual('menu numera rótulos preservando IDs', p.items, [
       { id: '/alfa', label: '1. /alfa', description: '', family: 'Testes' }, { id: '/beta', label: '2. /beta', description: '', family: 'Testes' }
     ])

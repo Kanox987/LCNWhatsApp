@@ -155,7 +155,7 @@
           "templateId": "menu",
           "templateVersion": 2,
           "origem": "pedido",
-          "contentHash": "6f1b11412b8d22a0ba70f1b93ef874443cacf51320f92df651943048ffe72ff9"
+          "contentHash": "4f69b5562823a673057bf985bd08681697ccaf36eee8ce014d775eeb6fb2a693"
         },
         {
           "itemKey": "ajuda",
@@ -169,7 +169,7 @@
           "templateId": "ping",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "bcee008a1fd57335de8f4673e49fafed2eeba3785e92130a39ffb701e79591cf"
+          "contentHash": "4af78cef6fe442526494040a1d052320baf72f1af14f19650247d3e56f309705"
         },
         {
           "itemKey": "meu-id",

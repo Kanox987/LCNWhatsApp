@@ -10,6 +10,8 @@ automação
   pool: {{params.poolId}}
   acessa: texto
   casa: exato
+  menu: {{params.command}} — Testa se o bot responde e mostra a latência
+  exemplo: {{params.command}}
   quem: {{params.allowFrom}}
   acesso: {{params.acesso}}
 

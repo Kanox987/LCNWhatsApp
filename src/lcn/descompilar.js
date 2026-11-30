@@ -254,6 +254,7 @@ export function descompilar (documento, template = null) {
     const desc = documento.display.menuDescription
     h(`menu: ${documento.display.menuLabel}${desc ? ` — ${desc}` : ''}`)
   }
+  if (documento.display?.menuExample) h(`exemplo: ${documento.display.menuExample}`)
   if (documento.enabled === false) h('desligada')
 
   for (const ref of documento.scope?.include || []) h(`onde: ${escreverDestino(ref)}`)

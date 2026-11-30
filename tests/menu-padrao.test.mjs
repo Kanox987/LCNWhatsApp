@@ -128,7 +128,7 @@ async function bancoComMenu () {
 
   const r = await avaliarEvento(db, eventoTexto({ msgId: 'm2' }))
   const texto2 = textoDe(r, IDS_DO_MENU.novo)
-  check('2. editar: a edição em .lcn chega ao ar', texto2.startsWith('Escolha aí:'), texto2.split('\n')[0])
+  check('2. editar: a edição em .lcn chega ao ar', texto2.startsWith('*ESCOLHA AÍ:*'), texto2.split('\n')[0])
   db.close()
 }
 

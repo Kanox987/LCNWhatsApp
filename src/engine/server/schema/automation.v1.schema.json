@@ -46,6 +46,10 @@
         "menuDescription": {
           "type": "string"
         },
+        "menuExample": {
+          "type": "string",
+          "description": "Como o comando é digitado; o /menu mostra abaixo do rótulo, em itálico."
+        },
         "menuHidden": {
           "type": "boolean",
           "description": "Tira este comando da lista do /menu. Sem isto, todo comando publicado na conversa aparece, inclusive o próprio menu — o rótulo cai no comando quando não há menuLabel, então apagar o rótulo não esconde nada."

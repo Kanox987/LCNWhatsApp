@@ -2638,6 +2638,7 @@ function automacoesVisiveisEm (db, chatDoEvento, familiasPermitidas = null) {
     visiveis.push({
       label: rotulo,
       description: documento.display?.menuDescription || null,
+      example: documento.display?.menuExample || null,
       family: tituloDaFamilia(familia)
     })
   }
@@ -2696,13 +2697,19 @@ function renderizarMenu (db, acao, evento) {
   // 7" tem de apontar um item só.
   const grupos = agruparPorFamilia(visiveis)
   const itens = grupos.flatMap((g) => g.itens)
-  const partes = [config.header]
+  // O cabeçalho é o NOME do bot: negrito e maiúsculo. Família igual. Abaixo
+  // de cada comando, em itálico (o mais "apagado" que o WhatsApp tem), o
+  // exemplo de uso e a explicação de uma linha.
+  const partes = config.header ? [`*${config.header.toUpperCase()}*`] : []
   let numero = 0
   for (const grupo of grupos) {
-    partes.push('', `*${grupo.titulo}*`)
+    if (partes.length) partes.push('')
+    partes.push(`*${grupo.titulo.toUpperCase()}*`)
     for (const item of grupo.itens) {
       numero++
-      partes.push(`${config.numbered ? `${numero}.` : '•'} ${item.label}${item.description ? ` — ${item.description}` : ''}`)
+      partes.push(`${config.numbered ? `${numero}. ` : ''}${item.label}`)
+      if (item.example) partes.push(`_Ex.: ${item.example}_`)
+      if (item.description) partes.push(`_${item.description}_`)
     }
   }
   if (config.footer) partes.push('', config.footer)

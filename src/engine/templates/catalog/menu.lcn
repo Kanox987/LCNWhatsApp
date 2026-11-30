@@ -31,8 +31,8 @@ configurável
     rótulo: Aceitar mensagens do próprio número do bot
     ajuda: "any" responde também às SUAS próprias mensagens, do número onde o bot roda — é o normal para comando de uso pessoal. "external" faz o bot ignorar o próprio número, que é o padrão seguro quando outras pessoas usam o comando.
   header: texto = "Comandos disponíveis:"
-    rótulo: Primeira linha do menu
-    ajuda: Pode ser trocada depois, por conversa, usando o comando de configuração.
+    rótulo: Nome do bot (topo do menu)
+    ajuda: Sai em negrito e maiúsculo na primeira linha do menu, ex.: Scorpion Bot. Pode ser trocado depois, por conversa, com o comando de configuração (campo cabeçalho).
   emptyText: texto = "Nenhum comando disponível por aqui ainda."
     rótulo: Quando não houver comando
     ajuda: Resposta quando nenhuma automação está publicada para aquela conversa.

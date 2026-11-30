@@ -72,14 +72,14 @@ function eventoMenu ({ chatId, msgId, textoComando = '/menu' } = {}) {
 const ID_DO_MENU = 'menu'
 // O próprio /menu é um item da lista como qualquer outro comando publicado
 // naquela conversa. Quem não quiser vê-lo ali escreve `menu: não` no .lcn dele.
-const LINHA_DO_MENU = '• /menu — Mostra esta lista de comandos'
+const LINHA_DO_MENU = '/menu'
 // O par do menu, que vem junto por declaração e não por acaso: `menu.lcn` tem
 // `depende de: config-menu`, então instalar um instala os dois, e os dois ficam
 // publicados naquela conversa. Aparecer na lista é o certo — quem não quiser o
 // item escreve `menu: não` no .lcn dele.
 // Desde a v2 do config-menu o mesmo template muda qualquer campo, em qualquer
 // conversa, então o rótulo deixou de dizer "o texto" e "desta conversa".
-const LINHA_DO_CONFIG = '• /configmenu — Muda o menu (só o dono)'
+const LINHA_DO_CONFIG = '/configmenu'
 const PAR_DO_MENU = [LINHA_DO_MENU, LINHA_DO_CONFIG].sort()
 
 function textoDoMenu (resultado) {
@@ -91,7 +91,7 @@ function textoDoMenu (resultado) {
 // ORDEM entre automações não é contratada em lugar nenhum, então todo caso
 // compara CONJUNTO, nunca índice.
 function itensDoMenu (resultado) {
-  return (textoDoMenu(resultado) || '').split('\n').filter((l) => l.startsWith('• ')).sort()
+  return (textoDoMenu(resultado) || '').split('\n').filter((l) => l.startsWith('/')).sort()
 }
 
 try {
@@ -107,15 +107,22 @@ try {
   criarAutomacao({ id: 'ping', scopeId: '5511000000002@s.whatsapp.net', display: { menuLabel: '/ping', menuDescription: 'Testa a latência' } })
   const comPing = await avaliarEvento(db, eventoMenu({ chatId: '5511000000002@s.whatsapp.net', msgId: 'M2' }))
   check('/menu lista automação visível com label e descrição customizados',
-    JSON.stringify(itensDoMenu(comPing)) === JSON.stringify([...PAR_DO_MENU, '• /ping — Testa a latência'].sort()),
+    JSON.stringify(itensDoMenu(comPing)) === JSON.stringify([...PAR_DO_MENU, '/ping'].sort()) && textoDoMenu(comPing).includes('\n/ping\n_Testa a latência_'),
     JSON.stringify(itensDoMenu(comPing)))
+
+  // --- exemplo de uso: linha em itálico abaixo do comando ---------------
+  criarAutomacao({ id: 'comexemplo', scopeId: '5511000000009@s.whatsapp.net', display: { family: 'diversos', menuLabel: '/dado', menuDescription: 'Rola um dado', menuExample: '/dado 20' } })
+  const comExemplo = textoDoMenu(await avaliarEvento(db, eventoMenu({ chatId: '5511000000009@s.whatsapp.net', msgId: 'M9' })))
+  check('exemplo e descrição saem em itálico, um por linha, abaixo do comando',
+    comExemplo.includes('*DIVERSOS*\n/dado\n_Ex.: /dado 20_\n_Rola um dado_'), comExemplo)
+  check('o cabeçalho (nome do bot) sai em negrito e maiúsculo na primeira linha', comExemplo.startsWith('*COMANDOS DISPONÍVEIS:*\n'), comExemplo)
 
   const outroContato = await avaliarEvento(db, eventoMenu({ chatId: '5511000000003@s.whatsapp.net', msgId: 'M3' }))
   check('/menu NÃO lista automação fora de escopo pra este contato', !textoDoMenu(outroContato).includes('/ping'))
 
   criarAutomacao({ id: 'semlabel', scopeId: '5511000000004@s.whatsapp.net', command: '/semlabel' })
   const semLabel = await avaliarEvento(db, eventoMenu({ chatId: '5511000000004@s.whatsapp.net', msgId: 'M4' }))
-  check('sem display.menuLabel, usa o próprio comando do gatilho como rótulo (nunca undefined)', textoDoMenu(semLabel).includes('• /semlabel'))
+  check('sem display.menuLabel, usa o próprio comando do gatilho como rótulo (nunca undefined)', textoDoMenu(semLabel).includes('\n/semlabel'))
 
   // --- famílias: o menu é organizado por elas ---------------------------
   const CHAT_FAMILIAS = '5511000000007@s.whatsapp.net'
@@ -126,13 +133,13 @@ try {
   const comFamilias = textoDoMenu(await avaliarEvento(db, eventoMenu({ chatId: CHAT_FAMILIAS, msgId: 'M7' })))
   check('comando SEM família não aparece no menu', !comFamilias.includes('/orfao'), comFamilias)
   check('comando com família EM BRANCO não aparece no menu', !comFamilias.includes('/embranco'))
-  check('o menu tem um título por família, em negrito', comFamilias.includes('*Vendas*') && comFamilias.includes('*Utilitários*'), comFamilias)
-  check('família que só difere em maiúscula é a mesma (um título só)', comFamilias.split('\n').filter((l) => l === '*Vendas*').length === 1)
+  check('o menu tem um título por família, em negrito', comFamilias.includes('*VENDAS*') && comFamilias.includes('*UTILITÁRIOS*'), comFamilias)
+  check('família que só difere em maiúscula é a mesma (um título só)', comFamilias.split('\n').filter((l) => l === '*VENDAS*').length === 1)
   const linhasF = comFamilias.split('\n')
-  const iVendas = linhasF.indexOf('*Vendas*')
+  const iVendas = linhasF.indexOf('*VENDAS*')
   check('os comandos da família vêm debaixo do título dela',
-    linhasF[iVendas + 1]?.startsWith('• /pedido') && linhasF[iVendas + 2]?.startsWith('• /catalogo'), JSON.stringify(linhasF.slice(iVendas, iVendas + 3)))
-  check('as famílias vêm em ordem alfabética', linhasF.indexOf('*Utilitários*') < iVendas)
+    linhasF[iVendas + 1]?.startsWith('/pedido') && linhasF[iVendas + 2]?.startsWith('/catalogo'), JSON.stringify(linhasF.slice(iVendas, iVendas + 3)))
+  check('as famílias vêm em ordem alfabética', linhasF.indexOf('*UTILITÁRIOS*') < iVendas)
 
   criarAutomacao({ id: 'sombra', scopeId: '5511000000005@s.whatsapp.net', deploymentMode: 'shadow', display: { menuLabel: '/sombra' } })
   const comSombra = await avaliarEvento(db, eventoMenu({ chatId: '5511000000005@s.whatsapp.net', msgId: 'M5' }))

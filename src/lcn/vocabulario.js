@@ -942,6 +942,11 @@ export const CAMPOS_DO_CABECALHO = Object.freeze([
     ajuda: 'A linha que este comando ocupa no menu, no formato "rótulo — descrição". Sem esta linha o comando aparece com a própria palavra de gatilho como rótulo · Escreva "menu: não" para tirá-lo da lista — é o único jeito, porque apagar o rótulo só troca o texto da linha.'
   },
   {
+    chave: 'exemplo',
+    vale: ['comando', 'vigia'],
+    ajuda: 'Como este comando é digitado de verdade, para o /menu mostrar logo abaixo dele, em itálico. Ex.: exemplo: /ping · Sem esta linha o menu mostra só o rótulo e a descrição.'
+  },
+  {
     chave: 'família',
     vale: 'todos',
     ajuda: 'A que grupo de comandos este pertence — "download", "figurinha", "compra e venda". É texto livre. O /menu agrupa os comandos por ela, e comando sem família não aparece no menu (continua respondendo). Também serve para ligar e desligar um conjunto inteiro de uma vez numa conversa, em vez de comando por comando.'

@@ -211,7 +211,7 @@ const menuDe = (chatId) => resposta(chatId, '/menu', 'menu', PRIVADO)
 const linhas = (texto) => (texto || '').split('\n')
 
 const antes = menuDe(GRUPO_A)
-check('antes: o menu do grupo A não é numerado', linhas(antes).some((l) => l.startsWith('• /preco')) && !linhas(antes).some((l) => /^1\. /.test(l)), antes)
+check('antes: o menu do grupo A não é numerado', linhas(antes).some((l) => l.startsWith('/preco')) && !linhas(antes).some((l) => /^1\. /.test(l)), antes)
 
 check('o dono numera pelo comando', resposta(GRUPO_A, '/numerar sim', 'menu-numerar') === 'Numeração trocada.')
 const depois = menuDe(GRUPO_A)
@@ -238,9 +238,9 @@ check('"todas" desfaz a restrição', menuDe(GRUPO_A).includes('/preco'), menuDe
 // --- padrão de todos os grupos ---------------------------------------------
 check('o dono troca o cabeçalho de todos os grupos de dentro de um grupo',
   resposta(GRUPO_B, '/cabgrupos Comandos do grupo:', 'menu-cab-grupos') === 'Cabeçalho de todos os grupos trocado.')
-check('vale no grupo B', menuDe(GRUPO_B).startsWith('Comandos do grupo:'), linhas(menuDe(GRUPO_B))[0])
-check('e no grupo A também (ele não tem cabeçalho próprio)', menuDe(GRUPO_A).startsWith('Comandos do grupo:'), linhas(menuDe(GRUPO_A))[0])
-check('o privado não foi afetado', menuDe(PRIVADO).startsWith('Comandos disponíveis:'), linhas(menuDe(PRIVADO))[0])
+check('vale no grupo B', menuDe(GRUPO_B).startsWith('*COMANDOS DO GRUPO:*'), linhas(menuDe(GRUPO_B))[0])
+check('e no grupo A também (ele não tem cabeçalho próprio)', menuDe(GRUPO_A).startsWith('*COMANDOS DO GRUPO:*'), linhas(menuDe(GRUPO_A))[0])
+check('o privado não foi afetado', menuDe(PRIVADO).startsWith('*COMANDOS DISPONÍVEIS:*'), linhas(menuDe(PRIVADO))[0])
 
 // --- padrão de todo o privado, usado de dentro de um grupo ------------------
 resposta(GRUPO_A, '/numprivado sim', 'menu-num-privado')
@@ -250,11 +250,11 @@ check('e não nos grupos', !linhas(menuDe(GRUPO_B)).some((l) => /^1\. /.test(l))
 // --- voltar ao padrão --------------------------------------------------------
 resposta(GRUPO_A, '/numerar sim', 'menu-numerar')
 resposta(GRUPO_A, '/configmenu Cabeçalho só do A:', 'config-menu')
-check('antes de voltar: o A tem cabeçalho próprio e numeração', menuDe(GRUPO_A).startsWith('Cabeçalho só do A:') && linhas(menuDe(GRUPO_A)).some((l) => /^1\. /.test(l)), menuDe(GRUPO_A))
+check('antes de voltar: o A tem cabeçalho próprio e numeração', menuDe(GRUPO_A).startsWith('*CABEÇALHO SÓ DO A:*') && linhas(menuDe(GRUPO_A)).some((l) => /^1\. /.test(l)), menuDe(GRUPO_A))
 check('voltar ao padrão não precisa de texto', resposta(GRUPO_A, '/menupadrao', 'menu-voltar') === 'Menu desta conversa voltou ao padrão.')
-check('o A volta a herdar o cabeçalho de todos os grupos', menuDe(GRUPO_A).startsWith('Comandos do grupo:'), linhas(menuDe(GRUPO_A))[0])
+check('o A volta a herdar o cabeçalho de todos os grupos', menuDe(GRUPO_A).startsWith('*COMANDOS DO GRUPO:*'), linhas(menuDe(GRUPO_A))[0])
 check('e a numeração própria sumiu junto', !linhas(menuDe(GRUPO_A)).some((l) => /^1\. /.test(l)))
-check('o padrão de todos os grupos continua lá', menuDe(GRUPO_B).startsWith('Comandos do grupo:'))
+check('o padrão de todos os grupos continua lá', menuDe(GRUPO_B).startsWith('*COMANDOS DO GRUPO:*'))
 const linhaGravada = db.prepare("SELECT COUNT(*) AS t FROM entity_attributes WHERE scope_kind = 'group' AND scope_id = ? AND key = '__menu_config__'").get(GRUPO_A)
 check('a linha da conversa saiu do banco (apagar, não gravar vazio)', linhaGravada.t === 0)
 
@@ -277,9 +277,9 @@ check('usoDoCampo muda conforme o campo', usoDoCampo('footer').includes('rodapé
 const linhaDoA = () => db.prepare("SELECT value_json FROM entity_attributes WHERE scope_kind = 'group' AND scope_id = ? AND key = '__menu_config__'").get(GRUPO_A)
 resposta(GRUPO_A, '/configmenu Cabeçalho do A:', 'config-menu')
 check('o rodapé se grava pelo comando', resposta(GRUPO_A, '/rodape Rodapé do A', 'menu-rodape') === 'Menu atualizado.')
-check('o A tem cabeçalho e rodapé próprios', menuDe(GRUPO_A).startsWith('Cabeçalho do A:') && menuDe(GRUPO_A).includes('Rodapé do A'), menuDe(GRUPO_A))
+check('o A tem cabeçalho e rodapé próprios', menuDe(GRUPO_A).startsWith('*CABEÇALHO DO A:*') && menuDe(GRUPO_A).includes('Rodapé do A'), menuDe(GRUPO_A))
 check('"herdar" no cabeçalho responde a confirmação', resposta(GRUPO_A, '/configmenu herdar', 'config-menu') === 'Menu atualizado.')
-check('o cabeçalho volta a seguir o de todos os grupos', menuDe(GRUPO_A).startsWith('Comandos do grupo:'), linhas(menuDe(GRUPO_A))[0])
+check('o cabeçalho volta a seguir o de todos os grupos', menuDe(GRUPO_A).startsWith('*COMANDOS DO GRUPO:*'), linhas(menuDe(GRUPO_A))[0])
 check('e o rodapé próprio continua (só um campo saiu)', menuDe(GRUPO_A).includes('Rodapé do A'), menuDe(GRUPO_A))
 check('no banco ficou só o rodapé', mesmo(JSON.parse(linhaDoA()?.value_json || 'null'), { footer: 'Rodapé do A' }), linhaDoA()?.value_json)
 resposta(GRUPO_A, '/rodape herdar', 'menu-rodape')
@@ -345,15 +345,15 @@ const doDono = (texto, automacao) => avaliarEvento(db, evento(DONO, DONO, texto)
 const pelonumero = doDono('/menuremoto 5511900000021 Olá, cliente:', 'menu-remoto')
 check('pelo número: confirma ao dono', pelonumero.length === 1 && pelonumero[0].payload.text === 'Cabeçalho da outra conversa trocado.')
 check('e a resposta vai só para o privado do dono', pelonumero.every((c) => c.payload.chatId === DONO))
-check('o privado do cliente passa a ter o cabeçalho', menuDe(PRIVADO).startsWith('Olá, cliente:'), linhas(menuDe(PRIVADO))[0])
+check('o privado do cliente passa a ter o cabeçalho', menuDe(PRIVADO).startsWith('*OLÁ, CLIENTE:*'), linhas(menuDe(PRIVADO))[0])
 doDono(`/menuremoto ${GRUPO_B} Menu do grupo B:`, 'menu-remoto')
-check('pelo id do grupo: o grupo B muda', menuDe(GRUPO_B).startsWith('Menu do grupo B:'), linhas(menuDe(GRUPO_B))[0])
-check('e o grupo A, não', menuDe(GRUPO_A).startsWith('Comandos do grupo:'))
+check('pelo id do grupo: o grupo B muda', menuDe(GRUPO_B).startsWith('*MENU DO GRUPO B:*'), linhas(menuDe(GRUPO_B))[0])
+check('e o grupo A, não', menuDe(GRUPO_A).startsWith('*COMANDOS DO GRUPO:*'))
 check('sem o número, explica o que escrever', doDono('/menuremoto', 'menu-remoto')[0]?.payload.text === usoDoCampo('header', true))
 check('endereço inválido explica e não grava', doDono('/menuremoto fulano Oi', 'menu-remoto')[0]?.payload.text === usoDoCampo('header', true) &&
   !db.prepare("SELECT 1 FROM entity_attributes WHERE scope_id LIKE 'fulano%'").get())
 check('herdar também funciona em outra conversa', doDono('/menuremoto 5511900000021 herdar', 'menu-remoto').length === 1 &&
-  menuDe(PRIVADO).startsWith('Comandos disponíveis:'), linhas(menuDe(PRIVADO))[0])
+  menuDe(PRIVADO).startsWith('*COMANDOS DISPONÍVEIS:*'), linhas(menuDe(PRIVADO))[0])
 
 // Linha órfã: um grupo de onde o bot já saiu. O comando com outra conversa
 // apaga sem precisar estar lá.

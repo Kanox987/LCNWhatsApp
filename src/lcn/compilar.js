@@ -1088,6 +1088,7 @@ export function compilar (texto, { maxProfundidade = process.env.LCN_MAX_PROFUND
         else delete display.menuDescription
         break
       }
+      case 'exemplo': if (valor.trim()) display.menuExample = valor.trim(); else delete display.menuExample; break
       case 'família': display.family = valor; break
       case 'onde': doc.scope.include.push(lerDestino(valor, l.n)); break
       case 'menos': doc.scope.exclude.push(lerDestino(valor, l.n)); break

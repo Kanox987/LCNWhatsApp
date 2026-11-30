@@ -91,16 +91,16 @@ check('privado vê só o comando do privado', menuDe(PRIVADO).payload.text.inclu
 // --- texto configurável por conversa --------------------------------------
 gravarConfigDeMenu(db, alvoDeConfig('group', GRUPO_CLIENTES), { header: 'Bem-vindo à nossa empresa!', footer: 'Atendimento 9h às 18h' })
 const menuClientes = menuDe(GRUPO_CLIENTES).payload.text
-check('o grupo de clientes tem cabeçalho próprio', menuClientes.startsWith('Bem-vindo à nossa empresa!'), menuClientes.split('\n')[0])
+check('o grupo de clientes tem cabeçalho próprio', menuClientes.startsWith('*BEM-VINDO À NOSSA EMPRESA!*'), menuClientes.split('\n')[0])
 check('o grupo de clientes tem rodapé próprio', menuClientes.includes('Atendimento 9h às 18h'))
-check('o grupo de testes continua com o cabeçalho padrão', menuDe(GRUPO_TESTES).payload.text.startsWith('Comandos disponíveis:'))
+check('o grupo de testes continua com o cabeçalho padrão', menuDe(GRUPO_TESTES).payload.text.startsWith('*COMANDOS DISPONÍVEIS:*'))
 
 // --- padrão por TIPO de conversa ------------------------------------------
 gravarConfigDeMenu(db, alvoDeConfig('direct_default'), { header: 'Menu do atendimento particular:' })
-check('o padrão do privado vale sem configurar cada contato', menuDe(PRIVADO).payload.text.startsWith('Menu do atendimento particular:'))
+check('o padrão do privado vale sem configurar cada contato', menuDe(PRIVADO).payload.text.startsWith('*MENU DO ATENDIMENTO PARTICULAR:*'))
 gravarConfigDeMenu(db, alvoDeConfig('group_default'), { header: 'Menu dos grupos:' })
-check('o padrão dos grupos vale para grupo sem config própria', menuDe(GRUPO_TESTES).payload.text.startsWith('Menu dos grupos:'))
-check('a config do grupo específico VENCE o padrão do tipo', menuDe(GRUPO_CLIENTES).payload.text.startsWith('Bem-vindo à nossa empresa!'))
+check('o padrão dos grupos vale para grupo sem config própria', menuDe(GRUPO_TESTES).payload.text.startsWith('*MENU DOS GRUPOS:*'))
+check('a config do grupo específico VENCE o padrão do tipo', menuDe(GRUPO_CLIENTES).payload.text.startsWith('*BEM-VINDO À NOSSA EMPRESA!*'))
 
 // --- cascata resolvida isoladamente ---------------------------------------
 const efetiva = resolverConfigDeMenu(db, { id: GRUPO_CLIENTES, kind: 'group' }, { header: 'do nó', emptyText: 'nada aqui' })
@@ -253,16 +253,16 @@ const rConfig = (senderId, texto) => avaliarEvento(db, eventoConfig(senderId, te
 
 const okConfig = rConfig(DONO, '/configmenu Atendimento Premium:')
 check('config pelo WhatsApp: o dono consegue mudar o menu', okConfig?.commands?.[0]?.payload?.text === 'Menu deste grupo atualizado.')
-check('config pelo WhatsApp: o menu daquele grupo mudou de verdade', menuDe(GRUPO_CLIENTES).payload.text.startsWith('Atendimento Premium:'))
+check('config pelo WhatsApp: o menu daquele grupo mudou de verdade', menuDe(GRUPO_CLIENTES).payload.text.startsWith('*ATENDIMENTO PREMIUM:*'))
 check('config pelo WhatsApp: o rodapé configurado antes NÃO foi apagado', menuDe(GRUPO_CLIENTES).payload.text.includes('Atendimento 9h às 18h'))
-check('config pelo WhatsApp: outro grupo não foi afetado', !menuDe(GRUPO_TESTES).payload.fallbackText?.startsWith('Atendimento Premium:'))
+check('config pelo WhatsApp: outro grupo não foi afetado', !menuDe(GRUPO_TESTES).payload.fallbackText?.startsWith('*ATENDIMENTO PREMIUM:*'))
 
 const semArgumento = rConfig(DONO, '/configmenu')
 check('config sem texto: explica como usar em vez de apagar o menu', semArgumento?.commands?.[0]?.payload?.text === 'Escreva o texto depois do comando.')
 
 const naoDono = rConfig(PRIVADO, '/configmenu Invadido')
 check('config pelo WhatsApp: quem não é dono nem aciona o comando', naoDono?.status === 'no_match')
-check('config pelo WhatsApp: o menu continua o do dono', menuDe(GRUPO_CLIENTES).payload.text.startsWith('Atendimento Premium:'))
+check('config pelo WhatsApp: o menu continua o do dono', menuDe(GRUPO_CLIENTES).payload.text.startsWith('*ATENDIMENTO PREMIUM:*'))
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTODOS OS CASOS DE MENU CONFIGURÁVEL PASSARAM')
 process.exit(falhas ? 1 : 0)
