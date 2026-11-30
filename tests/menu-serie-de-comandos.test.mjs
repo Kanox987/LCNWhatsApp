@@ -9,7 +9,7 @@ import { avaliarEvento } from '../src/engine/server/evaluator.js'
 import { criarApi } from '../src/engine/server/api.js'
 import { definirDono } from '../src/engine/server/owners.js'
 import { ehIdDeCanal, lerCanal, lerModo, limparConfigDeMenu as limpar, valorDoComando } from '../src/engine/server/menuConfig.js'
-import { acharCanalEncaminhado } from '../src/engine/zapoAdapter.js'
+import { acharCanalEncaminhado, construirEventoDeMensagem } from '../src/engine/zapoAdapter.js'
 import { executarComandos } from '../src/engine/gatewayExecutor.js'
 import { carregarCatalogo } from '../src/engine/templates/catalog.js'
 
@@ -129,6 +129,12 @@ const msg = { extendedTextMessage: { text: 'oi', contextInfo: { forwardedNewslet
 const achado = acharCanalEncaminhado(msg)
 check('acharCanalEncaminhado lê o canal do contextInfo', achado?.jid === CANAL && achado?.name === 'Meu Canal', JSON.stringify(achado))
 check('mensagem comum não tem canal', !acharCanalEncaminhado({ conversation: 'oi' }))
+
+// Caminho real: o canal está na mensagem encaminhada, e a citação chega sem contextInfo.
+const ctxEv = { accountId: 'a', recebidoEmMs: 1, botId: 'bot@s.whatsapp.net' }
+construirEventoDeMensagem({ key: { id: 'ENC1', remoteJid: '5522981197896@s.whatsapp.net', fromMe: false }, message: msg }, ctxEv)
+const resposta = construirEventoDeMensagem({ key: { id: 'R1', remoteJid: '5522981197896@s.whatsapp.net', fromMe: false }, message: { extendedTextMessage: { text: '/idcanal', contextInfo: { stanzaId: 'ENC1', participant: '5522981197896@s.whatsapp.net', quotedMessage: { conversation: 'oi' } } } } }, ctxEv)
+check('resposta a mensagem encaminhada recupera o canal pelo id', resposta.message.quotedRef?.channel?.jid === CANAL, JSON.stringify(resposta.message.quotedRef))
 
 // --- gateway: selo e nova tentativa sem selo -----------------------------------
 const envios = []

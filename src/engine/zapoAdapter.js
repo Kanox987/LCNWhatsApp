@@ -247,6 +247,20 @@ export function acharCanalEncaminhado (msg) {
   return null
 }
 
+// O WhatsApp costuma tirar o contextInfo da mensagem CITADA, e com ele some o
+// canal de origem. Por isso o canal é guardado quando a mensagem encaminhada
+// CHEGA (id da mensagem → canal) e consultado quando alguém responde a ela.
+const canalPorMensagem = new Map()
+const LIMITE_CANAIS = 500
+function guardarCanalDaMensagem (id, canal) {
+  if (!id || !canal) return
+  canalPorMensagem.delete(id)
+  canalPorMensagem.set(id, canal)
+  while (canalPorMensagem.size > LIMITE_CANAIS) canalPorMensagem.delete(canalPorMensagem.keys().next().value)
+}
+export function _canalGuardado (id) { return canalPorMensagem.get(id) }
+export function _guardarCanalParaTeste (id, canal) { guardarCanalDaMensagem(id, canal) }
+
 function construirQuotedRef (msg) {
   if (!msg) return undefined
   for (const [chave, node] of Object.entries(msg)) {
@@ -268,7 +282,10 @@ function construirQuotedRef (msg) {
         // Se a mensagem marcada veio de um canal, o id do canal vai junto: é o
         // que o comando de "id do canal" devolve. `forms` diz o que chegou,
         // para o aviso de "não achei canal" poder ser específico.
-        ...(acharCanalEncaminhado(contextInfo.quotedMessage) ? { channel: acharCanalEncaminhado(contextInfo.quotedMessage) } : {}),
+        ...(() => {
+          const canal = acharCanalEncaminhado(contextInfo.quotedMessage) || canalPorMensagem.get(contextInfo.stanzaId)
+          return canal ? { channel: canal } : {}
+        })(),
         forms: Object.keys(desembrulhar(contextInfo.quotedMessage) || contextInfo.quotedMessage || {}).slice(0, 6)
       }
     }
@@ -452,6 +469,7 @@ export function construirEventoDeMensagem (event, { accountId, recebidoEmMs, bot
     if (dados?.mediaKind) mensagem.mediaKind = dados.mediaKind
     if (typeof dados?.caption === 'string' && dados.caption) mensagem.mediaCaption = dados.caption
   }
+  try { guardarCanalDaMensagem(key.id, acharCanalEncaminhado(msg)) } catch {}
   const quotedRef = construirQuotedRef(msg)
   if (quotedRef) mensagem.quotedRef = quotedRef
   // O toque no botão, por inteiro. Fica em campo próprio porque o TEXTO da
