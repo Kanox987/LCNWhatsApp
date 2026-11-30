@@ -102,6 +102,22 @@ export function criarServicoDeEnquetes (db) {
       return { pollId, votantes, opcoes: linhas }
     },
 
+    // O que UMA pessoa marcou numa enquete, em nomes. `eleitor` vem do
+    // WhatsApp ora como telefone, ora como LID, então a comparação é pela
+    // parte antes do @; sem correspondência, vale o único votante que houver
+    // (enquete aberta num privado com o dono). null = ninguém votou ainda.
+    escolhaDe (pollId, eleitor) {
+      if (typeof pollId !== 'string' || !pollId) return null
+      const quem = (x) => String(x || '').split('@')[0].split(':')[0]
+      const votantes = db.prepare('SELECT DISTINCT voter_id FROM poll_votes WHERE poll_id = ?').all(pollId).map((l) => l.voter_id)
+      if (!votantes.length) return null
+      const escolhido = votantes.find((v) => quem(v) === quem(eleitor)) || (votantes.length === 1 ? votantes[0] : null)
+      if (!escolhido) return null
+      return db.prepare(`SELECT o.option_name AS nome FROM poll_votes v
+        JOIN poll_options o ON o.poll_id = v.poll_id AND o.option_hash = v.option_hash
+        WHERE v.poll_id = ? AND v.voter_id = ?`).all(pollId, escolhido).map((l) => l.nome)
+    },
+
     // A última enquete desta conversa — porque ninguém copia id de mensagem no
     // WhatsApp, e um comando que exigisse isso não seria usado por pessoa
     // nenhuma.

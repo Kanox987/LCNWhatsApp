@@ -2073,6 +2073,54 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
         }
       }
 
+      // FAMÍLIAS: marcar várias de uma vez sem 10 toques de botão. O bot manda
+      // UMA enquete de múltipla escolha (uma opção por família) e um botão
+      // "Aplicar"; votar não gera mensagem nenhuma, e o botão volta como
+      // `<comando> aplicar`, que lê o voto de quem pediu e grava.
+      if (campo === 'families' && destino !== 'other' && !no.config?.usageText) {
+        const comando = String(contexto.message?.text || '').trim().split(/\s+/)[0]
+        if (!resto && comando) {
+          const nomes = [...new Set(automacoesVisiveisEm(db, evento.chat).map((a) => a.family))].slice(0, 12)
+          if (nomes.length >= 2) {
+            comandos.push({
+              commandType: 'whatsapp.poll',
+              payload: {
+                chatId: evento.chat.id,
+                pergunta: 'Quais famílias aparecem no menu? Marque e toque em Aplicar.',
+                opcoes: nomes,
+                quantasMarcar: nomes.length,
+                ...(referenciaDaPropria(evento) ? { replyTo: referenciaDaPropria(evento) } : {})
+              }
+            })
+            const botoes = [{ id: `${comando} aplicar`, text: 'Aplicar escolha' }, { id: `${comando} todas`, text: 'Mostrar todas' }]
+            comandos.push({
+              commandType: 'whatsapp.buttons',
+              payload: {
+                chatId: evento.chat.id,
+                text: 'Depois de votar na enquete acima:',
+                buttons: botoes,
+                fallbackText: `Depois de votar, mande ${botoes[0].id} (ou ${botoes[1].id} para mostrar todas).`
+              }
+            })
+            return 'success'
+          }
+        }
+        if (resto.toLowerCase() === 'aplicar') {
+          const enquetes = criarServicoDeEnquetes(db)
+          const ultima = enquetes.ultimaDaConversa(evento.chat.id)
+          const marcadas = ultima ? enquetes.escolhaDe(ultima, evento.sender?.id) : null
+          if (!marcadas || !marcadas.length) {
+            responder('Não achei seu voto. Mande o comando sozinho para abrir a enquete, marque as famílias e toque em Aplicar.')
+            return 'success'
+          }
+          const lido = valorDoComando(campo, marcadas.join(', '))
+          if (lido.erro) { responder(lido.erro); return 'success' }
+          gravarConfigDeMenu(db, alvo, { ...lerConfigDeMenu(db, alvo), [campo]: lido.valor })
+          responder(`Menu com: ${marcadas.join(', ')}.`)
+          return 'success'
+        }
+      }
+
       // Comando sozinho, num campo de ESCOLHA, PERGUNTA com botões. Tocar no
       // botão manda de volta o mesmo comando com o valor, como texto comum —
       // então a gravação é o caminho de sempre. Com "outra conversa" o endereço

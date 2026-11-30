@@ -124,6 +124,22 @@ check('e sugere o comando do selo já preenchido', respId.includes(`/canallink $
 const semCanal = texto1(rodar(DONO, '/idcanal'), 'menu-id-canal') || ''
 check('sem canal na citação, o comando explica', semCanal.includes('Não achei um canal') && !semCanal.includes('{{'), semCanal)
 
+// --- famílias por enquete -------------------------------------------------------
+const rf = rodar(DONO, '/menufamilias')
+const cmds = rf.flatMap((r) => r.commands || [])
+const enq = cmds.find((c) => c.commandType === 'whatsapp.poll')
+const btn = cmds.find((c) => c.commandType === 'whatsapp.buttons')
+check('/menufamilias sozinho manda uma enquete com as famílias', !!enq && enq.payload.opcoes.length >= 2 && enq.payload.quantasMarcar === enq.payload.opcoes.length, JSON.stringify(enq?.payload))
+check('e um botão Aplicar', !!btn && btn.payload.buttons.some((b) => b.id === '/menufamilias aplicar'), JSON.stringify(btn?.payload?.buttons))
+const semVoto = texto1(rodar(DONO, '/menufamilias aplicar'), 'menu-familias') || ''
+check('aplicar sem voto explica', semVoto.includes('Não achei seu voto'), semVoto)
+const { hashDaOpcao, criarServicoDeEnquetes } = await import('../src/engine/server/enquetesService.js')
+const servico = criarServicoDeEnquetes(db)
+servico.anotarEnquete({ pollId: 'POLL-F', chatId: GRUPO, opcoes: enq.payload.opcoes, agora: new Date(Date.now() + 5000).toISOString() })
+servico.anotarVoto({ pollId: 'POLL-F', eleitor: DONO, hashes: [hashDaOpcao(enq.payload.opcoes[0])] })
+const aplicou = texto1(rodar(DONO, '/menufamilias aplicar'), 'menu-familias') || ''
+check('aplicar com voto grava a família marcada', aplicou.includes(enq.payload.opcoes[0]), aplicou)
+
 // --- achar o canal na mensagem encaminhada -----------------------------------
 const msg = { extendedTextMessage: { text: 'oi', contextInfo: { forwardedNewsletterMessageInfo: { newsletterJid: CANAL, newsletterName: 'Meu Canal', serverMessageId: 7 } } } }
 const achado = acharCanalEncaminhado(msg)
