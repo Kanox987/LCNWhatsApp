@@ -208,6 +208,7 @@ const evento = (chatId, senderId, texto) => {
 const resposta = (chatId, texto, automacao, quem = DONO) => avaliarEvento(db, evento(chatId, quem, texto))
   .results.find((r) => r.automationId === automacao)?.commands?.[0]?.payload?.text
 const menuDe = (chatId) => resposta(chatId, '/menu', 'menu', PRIVADO)
+const primeiroComandoDe = (chatId, texto, automacao, quem = DONO) => avaliarEvento(db, evento(chatId, quem, texto)).results.find((r) => r.automationId === automacao)?.commands?.[0]
 const linhas = (texto) => (texto || '').split('\n')
 
 const antes = menuDe(GRUPO_A)
@@ -335,7 +336,7 @@ check('"texto" volta ao formato de texto', resposta(GRUPO_A, '/formato texto', '
   primeiroComandoDoMenu(GRUPO_A)?.commandType === 'whatsapp.reply')
 check('formato desconhecido é recusado sem gravar', resposta(GRUPO_A, '/formato talvez', 'menu-formato').includes('com botões') &&
   primeiroComandoDoMenu(GRUPO_A)?.commandType === 'whatsapp.reply')
-check('formato sem nada explica as palavras', resposta(GRUPO_A, '/formato', 'menu-formato') === usoDoCampo('format'))
+check('formato sem nada pergunta com botões', primeiroComandoDe(GRUPO_A, '/formato', 'menu-formato')?.commandType === 'whatsapp.buttons')
 
 // --- outra conversa ----------------------------------------------------------
 //

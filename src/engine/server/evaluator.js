@@ -2077,7 +2077,7 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
       // botão manda de volta o mesmo comando com o valor, como texto comum —
       // então a gravação é o caminho de sempre. Com "outra conversa" o endereço
       // vem na frente do valor e o botão o perderia; ali só explica.
-      if (!resto && destino !== 'other') {
+      if (!resto && destino !== 'other' && !no.config?.usageText) {
         const comando = String(contexto.message?.text || '').trim().split(/\s+/)[0]
         const pergunta = perguntaDoCampo(campo, comando, resolverConfigDeMenu(db, evento.chat))
         if (pergunta && comando) {
