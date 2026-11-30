@@ -2708,8 +2708,8 @@ function renderizarMenu (db, acao, evento) {
     for (const item of grupo.itens) {
       numero++
       partes.push(`${config.numbered ? `${numero}. ` : ''}${item.label}`)
-      if (item.example) partes.push(`_Ex.: ${item.example}_`)
-      if (item.description) partes.push(`_${item.description}_`)
+      if (item.example) partes.push(`> Ex.: ${item.example}`)
+      if (item.description) partes.push(`> ${item.description}`)
     }
   }
   if (config.footer) partes.push('', config.footer)

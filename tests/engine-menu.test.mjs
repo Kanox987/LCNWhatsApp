@@ -107,14 +107,14 @@ try {
   criarAutomacao({ id: 'ping', scopeId: '5511000000002@s.whatsapp.net', display: { menuLabel: '/ping', menuDescription: 'Testa a latência' } })
   const comPing = await avaliarEvento(db, eventoMenu({ chatId: '5511000000002@s.whatsapp.net', msgId: 'M2' }))
   check('/menu lista automação visível com label e descrição customizados',
-    JSON.stringify(itensDoMenu(comPing)) === JSON.stringify([...PAR_DO_MENU, '/ping'].sort()) && textoDoMenu(comPing).includes('\n/ping\n_Testa a latência_'),
+    JSON.stringify(itensDoMenu(comPing)) === JSON.stringify([...PAR_DO_MENU, '/ping'].sort()) && textoDoMenu(comPing).includes('\n/ping\n> Testa a latência'),
     JSON.stringify(itensDoMenu(comPing)))
 
   // --- exemplo de uso: linha em itálico abaixo do comando ---------------
   criarAutomacao({ id: 'comexemplo', scopeId: '5511000000009@s.whatsapp.net', display: { family: 'diversos', menuLabel: '/dado', menuDescription: 'Rola um dado', menuExample: '/dado 20' } })
   const comExemplo = textoDoMenu(await avaliarEvento(db, eventoMenu({ chatId: '5511000000009@s.whatsapp.net', msgId: 'M9' })))
-  check('exemplo e descrição saem em itálico, um por linha, abaixo do comando',
-    comExemplo.includes('*DIVERSOS*\n/dado\n_Ex.: /dado 20_\n_Rola um dado_'), comExemplo)
+  check('exemplo e descrição saem em citação (>), um por linha, abaixo do comando',
+    comExemplo.includes('*DIVERSOS*\n/dado\n> Ex.: /dado 20\n> Rola um dado'), comExemplo)
   check('o cabeçalho (nome do bot) sai em negrito e maiúsculo na primeira linha', comExemplo.startsWith('*COMANDOS DISPONÍVEIS:*\n'), comExemplo)
 
   const outroContato = await avaliarEvento(db, eventoMenu({ chatId: '5511000000003@s.whatsapp.net', msgId: 'M3' }))
