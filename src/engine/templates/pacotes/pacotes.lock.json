@@ -10,77 +10,77 @@
           "templateId": "promover",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "3612d270b483936d322681cc2986af3e53ae877ad57ef59c21799aa5daaf1266"
+          "contentHash": "1cc23c35e4560fd9e614829b9cc04e2d6938230967aec66a3998b17301000b73"
         },
         {
           "itemKey": "rebaixar",
           "templateId": "rebaixar",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "2bae4a09554d56e4db3d1946ce6821092ea2f0d41f33d7715471c7173057e866"
+          "contentHash": "e6a955a7de0ae5bdcda88e3c973273347f426982462f72aac1e388ffcd46e11b"
         },
         {
           "itemKey": "banir",
           "templateId": "banir",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "188418ba4afc665016e73fab984204d9239f25e3dde5751a095fd88320326976"
+          "contentHash": "620a5a33f54cc153df97071c0f448b0f4eb6f9d5fa4cf01183482ca7b6d15548"
         },
         {
           "itemKey": "silenciar",
           "templateId": "silenciar",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "a27c22ad8cfa15144e2f28112c167e3ce646c206b2e03177e1780486768fac70"
+          "contentHash": "ff1c68aac123aa0e6b661e16f4d1d1dc286c08577ab47c752751da14e10e6636"
         },
         {
           "itemKey": "dessilenciar",
           "templateId": "dessilenciar",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "6f159cf808dabf382301f0c28d20d876d17fbdd1a41bfb07a5510dee823f52b7"
+          "contentHash": "9ada340e3c2e70c8b36d7364933a1a4b1ea42947e087b68c762ea1bb6ec442c9"
         },
         {
           "itemKey": "nome-do-grupo",
           "templateId": "nome-do-grupo",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "a28579726f7aaa6a034c0863681a48391ccd50bea1ede2f6ad0e67572d9a5ddf"
+          "contentHash": "d1b350bf0c2bd5809fc4e3f6f3c523f25773caba8d586746bcc72dee5b6bd5ae"
         },
         {
           "itemKey": "descricao-do-grupo",
           "templateId": "descricao-do-grupo",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "af0ed4376371362c5eb91690ec1e8230b4c8f4ab8ffc57fa3e456e23f2130ebc"
+          "contentHash": "5e38efff193c59b48639467088fa2e6fb67a31e95790d459bf51fffd65bb2e35"
         },
         {
           "itemKey": "trancar-grupo",
           "templateId": "trancar-grupo",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "20caa0b944c4b3322ac382b2f628f8e0bb662b777884749ca1b77013bc98f5c6"
+          "contentHash": "93c190ececec428228ab6ede07068f84fe58497fd0259b251ec721abcb488f86"
         },
         {
           "itemKey": "link-do-grupo",
           "templateId": "link-do-grupo",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "43c852d0cfb50538cbd936ec462974c43a8a55485e712e1aaa0e2dc067f3e5da"
+          "contentHash": "31f1f513b6c95dfa01a3560106b119d35057f0a403039d982595772f48f8d034"
         },
         {
           "itemKey": "membros",
           "templateId": "membros",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "feb554ee0666d8b424b3a60c811a98c0b3b4cf1aa175841163c7446685cb29c8"
+          "contentHash": "5870dc51b4dfdd15e3bfaa0bfa1ec1ea68ddbab7d9ec562f271a4716d8f38d72"
         },
         {
           "itemKey": "marcar-todos",
           "templateId": "marcar-todos",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "8b6e9d62f45f777921e9c663c70dfc2917c5814e9946441dacec4a03076c16ed"
+          "contentHash": "babd8852095fb40f016b8249cf3f1f5695035e97164a61c5c26eb34957986696"
         }
       ]
     },
@@ -100,42 +100,42 @@
           "templateId": "atendimento",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "0e63824163b18296bcad81d47d89adb8d7f388bdf9884a9bf93baeb662094c7c"
+          "contentHash": "3c0e8b7ae5cac6d208f01977ceb7bfe68ac4ff295acc6dc08d853ca644cf3b7e"
         },
         {
           "itemKey": "ver-produto",
           "templateId": "ver-produto",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "8c5b7eb3122011329afcd28ecca2f3d0012636e713651c3a48290938cad7ad2b"
+          "contentHash": "dc659acf0e85ee92e4d598c1b5894402ffd846c01b17b5d20f51c668f1497b2a"
         },
         {
           "itemKey": "enviar-do-acervo",
           "templateId": "enviar-do-acervo",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "438ad954d99cb1161897ec58594170d4a7ab68bb0d210af6a2ae0ecb2471aab3"
+          "contentHash": "ccf228501966e15f24c3bbfd7fcd11c4bbb0ebb148ceb7dafdc4c537e48e1ac0"
         },
         {
           "itemKey": "botoes-escolha",
           "templateId": "botoes-escolha",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "04259b2b9713739931d62ee01a1b47f565eac24efe76e4c82e4734205868db9e"
+          "contentHash": "9440a1688b57dc6a07aac64dfb8f8eb9b2a702490e1e09cbcab7e3fc157f84d5"
         },
         {
           "itemKey": "lista-numerada",
           "templateId": "lista-numerada",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "d7e33aefb1a2b83c1db40ce9acaf2140defb328dcc6225e14d72a1b5e8b6372a"
+          "contentHash": "daecf23609c9a11b48fca543c9ca20f3425b610f9ac39339d6cc2a2fcf9232ae"
         },
         {
           "itemKey": "comunicado",
           "templateId": "comunicado",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "b651704064ba224b7e0f2e2105f19d153a902c3d2f1c05265de788bc0435fa10"
+          "contentHash": "59f17ae8d4842f786ce4cefc4f794765d3202784947ba50aa6ce6e688e777695"
         }
       ]
     },
@@ -155,28 +155,28 @@
           "templateId": "menu",
           "templateVersion": 2,
           "origem": "pedido",
-          "contentHash": "0ac6038ca23eea489ec5dd4d0d9d92186d1388de1286e5c0fce6c717c3d16a75"
+          "contentHash": "6f1b11412b8d22a0ba70f1b93ef874443cacf51320f92df651943048ffe72ff9"
         },
         {
           "itemKey": "ajuda",
           "templateId": "ajuda",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "f9e3538acd4dcc512ad4adfbc7f05c7bf43f72eac7e9a26ac1984a2c31b4d0ae"
+          "contentHash": "a2fa5d452771159afba59b3321c0c9bda15326c6924084fc2129e9311973355c"
         },
         {
           "itemKey": "ping",
           "templateId": "ping",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "c7f449132d5291e0f5e60410b40eb0a0961c58e93a6e100cdb87aee1dcdd8d06"
+          "contentHash": "bcee008a1fd57335de8f4673e49fafed2eeba3785e92130a39ffb701e79591cf"
         },
         {
           "itemKey": "meu-id",
           "templateId": "meu-id",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "04a13536e97a253b004d76cbefb5a0f547a36861a1af9f02e62f96104d104f57"
+          "contentHash": "5783c0b57da23ff46839b4a40b0d6764b4bed04635259cf1d318d20f4e0dd581"
         }
       ]
     },
@@ -210,7 +210,7 @@
           "templateId": "advertir",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "f9977518112a6f676e86b7206b279b7cafd52ace669ee93d41f502f352664991"
+          "contentHash": "1b5228bc4b70f48ac5f6cf87a0d7375142f328f7fffe13ac52456e60b35bacae"
         },
         {
           "itemKey": "antifake",
@@ -231,7 +231,7 @@
           "templateId": "regras-do-grupo",
           "templateVersion": 1,
           "origem": "pedido",
-          "contentHash": "84ffb6adaea9f13b771b3676fcf53bb8846a2abc7fd70750a528646c316a7c2e"
+          "contentHash": "1bcb9441626abd53570f2cf13fffb7bc3c9940fbcc91ae464f319d16e8a52b3b"
         }
       ]
     }

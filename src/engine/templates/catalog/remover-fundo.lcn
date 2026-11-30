@@ -47,7 +47,7 @@ configurável
     rótulo: Cortar rente ao objeto
     ajuda: sim corta as bordas vazias da imagem, deixando só o objeto.
   allowFrom: opção (external, any) = "external"
-    rótulo: Quem pode acionar
+    rótulo: Aceitar mensagens do próprio número do bot
     ajuda: any responde também às SUAS próprias mensagens, do número onde o bot roda.
   semMidiaText: texto = "Responde uma foto com este comando, ou manda a foto com ele na legenda."
     rótulo: Aviso quando não vier foto
@@ -65,7 +65,7 @@ configurável
     rótulo: Pool que responde
     ajuda: Identificador do pool de números que vai executar este comando.
   acesso: texto = "todos"
-    rótulo: Quem pode usar
+    rótulo: Permissão de uso do comando
     ajuda: todos, dono, admins (administradores do grupo) ou lista <nome> (quem foi posto nessa lista). O dono sempre pode. Quem não pode é ignorado, sem resposta.
 
 avisa exige

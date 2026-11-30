@@ -72,6 +72,39 @@ export function notify (message, tone = 'success') {
   window.dispatchEvent(new CustomEvent('panel:notify', { detail: { message, tone } }))
 }
 
+// Diálogo de confirmação do próprio painel. O `window.confirm` nativo some em
+// navegador embutido, em app de celular e quando a aba perde o foco — e quando
+// devolve `false` sem aparecer, o painel cancelava a ação em silêncio. Aqui a
+// pergunta fica na tela e a resposta é sempre a de quem clicou.
+export function confirmar (mensagem, { titulo = 'Confirmar', sim = 'Confirmar', nao = 'Cancelar', perigo = false } = {}) {
+  return new Promise((resolve) => {
+    const anterior = document.activeElement
+    const botaoSim = button(sim, { variant: perigo ? 'danger' : 'primary' })
+    const botaoNao = button(nao, { variant: 'secondary' })
+    const caixa = el('div', { className: 'dialog-box', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': titulo }, [
+      el('h2', { className: 'dialog-title', text: titulo }),
+      el('p', { className: 'dialog-text', text: String(mensagem) }),
+      el('div', { className: 'dialog-actions' }, [botaoNao, botaoSim])
+    ])
+    const fundo = el('div', { className: 'dialog-backdrop' }, [caixa])
+    const fechar = (resposta) => {
+      document.removeEventListener('keydown', teclas, true)
+      fundo.remove()
+      if (anterior && typeof anterior.focus === 'function') anterior.focus()
+      resolve(resposta)
+    }
+    const teclas = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); fechar(false) }
+    }
+    botaoSim.addEventListener('click', () => fechar(true))
+    botaoNao.addEventListener('click', () => fechar(false))
+    fundo.addEventListener('click', (event) => { if (event.target === fundo) fechar(false) })
+    document.addEventListener('keydown', teclas, true)
+    document.body.append(fundo)
+    botaoNao.focus()
+  })
+}
+
 export function setPageHeader ({ eyebrow, title, description, actions = [] }) {
   document.querySelector('#page-eyebrow').textContent = eyebrow
   document.querySelector('#page-title').textContent = title

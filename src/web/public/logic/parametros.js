@@ -99,7 +99,7 @@ export function criarControleParametro (definition, pools = [], valorAtual) {
     for (const pool of oferecidos) {
       control.append(el('option', {
         value: pool.id,
-        selected: temInicial && String(inicial) === pool.id,
+        selected: temInicial ? String(inicial) === pool.id : oferecidos.length === 1,
         text: `${pool.label || pool.id} · ${pool.id}`
       }))
     }

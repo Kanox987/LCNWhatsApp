@@ -1,5 +1,5 @@
 import { api } from '../api.js'
-import { badge, button, copyText, el, emptyState, errorState, field, formatDate, notify, setBusy, setPageHeader } from '../ui.js'
+import { badge, button, confirmar, copyText, el, emptyState, errorState, field, formatDate, notify, setBusy, setPageHeader } from '../ui.js'
 import { descreverCota } from '../logic/cotas.js'
 import { criarControleParametro, rotuloTipo, valorParametro } from '../logic/parametros.js'
 import { editorLcn } from './editor-lcn.js'
@@ -360,7 +360,7 @@ async function renderList ({ navigate, refresh }) {
         title: 'Tira do ar sem perder o histórico de execuções.',
         onClick: async (event) => {
           const control = event.currentTarget
-          const confirmou = window.confirm(
+          const confirmou = await confirmar(
             `Tirar a automação "${name}" do ar?\n\n` +
             'Ela deixará de responder no WhatsApp, mas todas as configurações e o histórico de execuções serão preservados.'
           )
@@ -402,7 +402,7 @@ async function renderList ({ navigate, refresh }) {
           setBusy(control, false)
         }
 
-        const confirmou = window.confirm(mensagemConfirmacaoApagar({
+        const confirmou = await confirmar(mensagemConfirmacaoApagar({
           nome,
           id: automation.id,
           totalExecucoes
@@ -637,7 +637,7 @@ async function renderEditorDeTexto ({ atual, motivo, navigate, refresh }) {
         title: 'Tira do ar preservando o histórico de execuções.',
         onClick: async () => {
           const nome = documento?.name || atual.id
-          const confirmou = window.confirm(
+          const confirmou = await confirmar(
             `Tirar a automação "${nome}" do ar?\n\n` +
             'Ela deixará de responder no WhatsApp, mas todas as configurações e o histórico de execuções serão preservados.'
           )

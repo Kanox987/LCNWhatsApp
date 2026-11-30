@@ -37,7 +37,7 @@ configurável
     rótulo: Quantos mostrar
     ajuda: Máximo de números na resposta. Passou disso, aparece "e mais N".
   allowFrom: opção (external, any) = "any"
-    rótulo: Quem pode acionar
+    rótulo: Aceitar mensagens do próprio número do bot
     ajuda: any responde também às SUAS próprias mensagens, do número onde o bot roda. external faz o bot ignorar o próprio número.
   poolId: texto
     rótulo: Pool que responde

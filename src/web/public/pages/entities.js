@@ -5,7 +5,7 @@
 // instância aqui é só pra ACHAR o JID pelo nome; depois de escolhido, as
 // variáveis valem pra esse contato/grupo em qualquer automação.
 import { api, ApiError } from '../api.js'
-import { badge, button, el, emptyState, errorState, field, notify, setBusy, setPageHeader } from '../ui.js'
+import { badge, button, confirmar, el, emptyState, errorState, field, notify, setBusy, setPageHeader } from '../ui.js'
 import { TIPOS, converterParaTipo, descreverValor, tipoDoValor, valorParaCampo } from '../logic/valores.js'
 import { conversaPeloId, linhasDoMenu, nivelDoTipo, semFamiliasConfiguradas } from '../logic/menuDaConversa.js'
 
@@ -59,7 +59,7 @@ function attributeRow (kind, id, attribute, onChanged) {
     }
   } })
   const removeBtn = button('Remover', { variant: 'danger-quiet', onClick: async (event) => {
-    if (!window.confirm(`Remover a variável "${attribute.key}"?`)) return
+    if (!(await confirmar(`Remover a variável "${attribute.key}"?`))) return
     const control = event.currentTarget
     setBusy(control, true, 'Removendo…')
     try {
@@ -243,7 +243,7 @@ function painelDoMenu (kind, entity) {
     const menus = Array.isArray(efetivo?.menus) ? efetivo.menus : []
 
     const apagarPadrao = button(`Apagar o ${nivel.nome.toLowerCase()}`, { variant: 'danger', onClick: async (event) => {
-      if (!window.confirm(`Apagar o ${nivel.nome.toLowerCase()}? Isso muda o menu em ${nivel.curto}, não só nesta conversa.`)) return
+      if (!(await confirmar(`Apagar o ${nivel.nome.toLowerCase()}? Isso muda o menu em ${nivel.curto}, não só nesta conversa.`))) return
       const controle = event.currentTarget
       setBusy(controle, true, 'Apagando…')
       try {
@@ -257,7 +257,7 @@ function painelDoMenu (kind, entity) {
     } })
 
     const apagar = button('Apagar a configuração desta conversa', { variant: 'danger', onClick: async (event) => {
-      if (!window.confirm('Apagar a configuração do menu desta conversa? Ela volta a seguir o padrão.')) return
+      if (!(await confirmar('Apagar a configuração do menu desta conversa? Ela volta a seguir o padrão.'))) return
       const controle = event.currentTarget
       setBusy(controle, true, 'Apagando…')
       try {

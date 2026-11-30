@@ -9,7 +9,7 @@
 // nasce quando entra o primeiro membro e some quando sai o último. Então
 // "criar uma lista" aqui é cadastrar o primeiro membro.
 import { api } from '../api.js'
-import { badge, button, el, emptyState, errorState, field, notify, setBusy, setPageHeader } from '../ui.js'
+import { badge, button, confirmar, el, emptyState, errorState, field, notify, setBusy, setPageHeader } from '../ui.js'
 import { paraJid } from './owners.js'
 
 // O mesmo formato que o motor exige (`normalizarNomeDeLista`); conferir aqui é
@@ -143,7 +143,7 @@ export async function renderListas ({ refresh }) {
     }
     const limpar = button('Apagar a lista', {
       onClick: async () => {
-        if (!window.confirm(`Apagar a lista “${lista.nome}”? Quem estava nela deixa de passar nos comandos que a usam.`)) return
+        if (!(await confirmar(`Apagar a lista “${lista.nome}”? Quem estava nela deixa de passar nos comandos que a usam.`))) return
         setBusy(limpar, true)
         try {
           await api.listas.clear(lista.nome)
@@ -194,7 +194,7 @@ export async function renderListas ({ refresh }) {
     variant: 'primary',
     onClick: async () => {
       if (!pendente) return
-      if (pendente.modo === 'replace' && !window.confirm(`Substituir a lista “${pendente.nome}”? ${pendente.resumo}`)) return
+      if (pendente.modo === 'replace' && !(await confirmar(`Substituir a lista “${pendente.nome}”? ${pendente.resumo}`))) return
       setBusy(aplicarImport, true)
       try {
         const r = await api.listas.import(pendente.nome, { dados: pendente.dados, modo: pendente.modo, simular: false, estado: pendente.estado })

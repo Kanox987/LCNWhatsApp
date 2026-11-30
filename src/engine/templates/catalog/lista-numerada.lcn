@@ -27,13 +27,13 @@ configurável
     rótulo: Numerar os itens
     ajuda: Desligue para apresentar o texto como foi escrito.
   allowFrom: texto = "external"
-    rótulo: Quem pode acionar
+    rótulo: Aceitar mensagens do próprio número do bot
     ajuda: external aceita outras pessoas; any também aceita suas próprias mensagens.
   poolId: texto
     rótulo: Pool que responde
     ajuda: Identificador do pool de números que responde este comando.
   acesso: texto = "todos"
-    rótulo: Quem pode usar
+    rótulo: Permissão de uso do comando
     ajuda: todos, dono, admins (administradores do grupo) ou lista <nome> (quem foi posto nessa lista). O dono sempre pode. Quem não pode é ignorado, sem resposta.
 
 # nós: gatilho, responder

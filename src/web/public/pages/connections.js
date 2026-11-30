@@ -16,7 +16,7 @@
 //   2. as FUNÇÕES — o que dá para pedir a esse serviço, com as entradas à vista;
 //   3. a CREDENCIAL — se existe, e para onde ela viaja (ou não).
 import { api } from '../api.js'
-import { badge, button, el, emptyState, errorState, field, formatDate, notify, setBusy, setPageHeader } from '../ui.js'
+import { badge, button, confirmar, el, emptyState, errorState, field, formatDate, notify, setBusy, setPageHeader } from '../ui.js'
 import { descreverCota } from '../logic/cotas.js'
 
 const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
@@ -689,7 +689,7 @@ function cartaoDeConexao (conexao, { editar, refresh }) {
       button('Remover', {
         variant: 'danger-quiet',
         onClick: async (evento) => {
-          if (!window.confirm(`Remover a conexão "${conexao.id}"? As automações que a chamam param de funcionar.`)) return
+          if (!(await confirmar(`Remover a conexão "${conexao.id}"? As automações que a chamam param de funcionar.`))) return
           const controle = evento.currentTarget
           setBusy(controle, true, 'Removendo…')
           try {

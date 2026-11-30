@@ -96,12 +96,18 @@ window.addEventListener('panel:notify', ({ detail }) => {
   const toast = document.createElement('div')
   toast.className = `toast toast-${detail.tone || 'success'}`
   toast.textContent = detail.message
+  toast.setAttribute('role', detail.tone === 'danger' ? 'alert' : 'status')
+  toast.title = 'Clique para fechar'
   toastRegion.append(toast)
   requestAnimationFrame(() => toast.classList.add('visible'))
-  window.setTimeout(() => {
+  // Erro fica mais tempo que sucesso, e qualquer aviso fecha ao clique: 4 s
+  // não dá para ler uma frase de erro de quem está olhando o formulário.
+  const fechar = () => {
     toast.classList.remove('visible')
     window.setTimeout(() => toast.remove(), 180)
-  }, 4200)
+  }
+  toast.addEventListener('click', fechar)
+  window.setTimeout(fechar, detail.tone === 'danger' ? 12000 : 7000)
 })
 
 renderCurrentRoute()

@@ -7,7 +7,7 @@
 // pode ser lido sem sair da tela. É a diferença entre um cadastro e um lugar
 // onde dá para escolher.
 import { api } from '../api.js'
-import { badge, button, copyText, el, emptyState, errorState, field, formatDate, notify, setBusy, setPageHeader } from '../ui.js'
+import { badge, button, confirmar, copyText, el, emptyState, errorState, field, formatDate, notify, setBusy, setPageHeader } from '../ui.js'
 
 const ROTULO_TIPO = {
   image: 'Imagem',
@@ -249,7 +249,7 @@ function cartaoDeArquivo (arquivo, refresh) {
         : (linhas.length
             ? `Estes comandos apontam para ele:\n\n${linhas.join('\n')}\n\nEles deixam de encontrá-lo.`
             : 'Nenhum comando publicado aponta para ele.')
-      if (!window.confirm(`Remover "${arquivo.name}" do acervo?\n\n${detalhe}`)) return
+      if (!(await confirmar(`Remover "${arquivo.name}" do acervo?\n\n${detalhe}`))) return
       const controle = evento.currentTarget
       setBusy(controle, true, 'Removendo…')
       try {

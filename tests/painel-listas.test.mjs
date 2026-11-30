@@ -54,6 +54,6 @@ check('substituir diz quantos saem', /3 saem/.test(resumoDaImportacao({ ...base,
 check('singular e plural', /1 entra,/.test(resumoDaImportacao({ ...base, mode: 'merge', adicionar: 1 })) && /1 sai\./.test(resumoDaImportacao({ ...base, mode: 'replace', remover: 1 })) || /1 sai,/.test(resumoDaImportacao({ ...base, mode: 'replace', remover: 1 })))
 check('repetidas aparecem na prévia', /2 repetidas/.test(resumoDaImportacao({ ...base, mode: 'merge', repeated: 2 })))
 check('a tela só grava com simular:false e o estado da prévia', ler('../src/web/public/pages/listas.js').includes('simular: false, estado: pendente.estado'))
-check('a substituição pede confirmação', ler('../src/web/public/pages/listas.js').includes("pendente.modo === 'replace' && !window.confirm"))
+check('a substituição pede confirmação', ler('../src/web/public/pages/listas.js').includes("pendente.modo === 'replace' && !(await confirmar"))
 
 process.exit(falhas ? 1 : 0)

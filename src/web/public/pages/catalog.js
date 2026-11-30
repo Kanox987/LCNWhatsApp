@@ -1,6 +1,6 @@
 import { api, ApiError } from '../api.js'
 import { avisoInline } from './variables.js'
-import { badge, button, el, emptyState, errorState, field, loading, notify, setBusy, setPageHeader } from '../ui.js'
+import { badge, button, confirmar, el, emptyState, errorState, field, loading, notify, setBusy, setPageHeader } from '../ui.js'
 import { TYPE_LABELS, criarControleParametro, valorParametro } from '../logic/parametros.js'
 import {
   OPCOES_DE_ESCOPO, montarEscopo, descreverEscopo, escopoExigeBusca, escopoExigeVariavel, escopoAceitaExcecao,
@@ -239,7 +239,19 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
       const result = await api.instances.directory(instanceSelect.value, { kind: tipo, q: searchInput.value.trim(), limit: 30 })
       if (minha !== buscaAtual) return
       if (!result.items.length) {
-        directoryResults.replaceChildren(el('p', { className: 'muted', text: 'Nenhum resultado encontrado.' }))
+        const digitos = searchInput.value.replace(/\D+/g, '')
+        const vazio = [el('p', { className: 'muted', text: 'Nenhum resultado. A agenda só tem quem já falou com o bot.' })]
+        if (tipo === 'contact' && digitos.length >= 8) {
+          const usar = { id: `${digitos}@s.whatsapp.net`, label: `+${digitos}`, kind: tipo }
+          vazio.push(button(`Usar o número +${digitos}`, {
+            variant: 'result',
+            onClick: () => {
+              if (escopoExigeBusca(escopo.modo)) { selectedTarget.value = usar; renderizarDestino() } else if (!escopo.excecoes.some((o) => o.id === usar.id)) { escopo.excecoes = [...escopo.excecoes, usar]; renderizarExcecoes() }
+              atualizarResumo()
+            }
+          }))
+        }
+        directoryResults.replaceChildren(...vazio)
         return
       }
       directoryResults.replaceChildren(...result.items.map((item) => button(`${item.label} · ${item.id}`, {
@@ -356,7 +368,7 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
       }
       // "Todos" só vale se a pessoa escolheu: uma confirmação com o alcance em
       // palavras separa escolher de clicar sem querer.
-      if (escopoEhAbrangente(escopo.modo) && !window.confirm(`${descreverEscopo({ ...escopo, alvo: selectedTarget.value })}\n\nInstalar com este alcance?`)) return
+      if (escopoEhAbrangente(escopo.modo) && !(await confirmar(`${descreverEscopo({ ...escopo, alvo: selectedTarget.value })}\n\nInstalar com este alcance?`))) return
       setBusy(control, true, 'Instalando…')
       try {
         const result = await api.templates.install(rootTemplateId, montarCorpo())
@@ -536,5 +548,18 @@ export async function renderCatalog ({ navigate }) {
       el('div', { className: 'stack' }, byCategory.get(category).map(cartaoTemplate))
     ]))
 
-  return el('div', { className: 'stack-lg' }, sections)
+  // Sem dono cadastrado, só o número do bot manda em comando restrito.
+  let aviso = null
+  try {
+    const dados = await api.owners.list()
+    if (dados?.noOwnerYet === true || !(dados?.owners || []).length) {
+      aviso = el('div', { className: 'notice' }, [
+        el('strong', { text: 'Nenhum dono cadastrado.' }),
+        el('p', { text: 'Comandos restritos (só o dono) só respondem ao número do bot. Cadastre o seu número em Donos antes de instalar.' }),
+        button('Ir para Donos', { onClick: () => navigate('/owners') })
+      ])
+    }
+  } catch {}
+
+  return el('div', { className: 'stack-lg' }, aviso ? [aviso, ...sections] : sections)
 }

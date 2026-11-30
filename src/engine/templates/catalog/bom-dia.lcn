@@ -26,7 +26,7 @@ configurável
     rótulo: Família
     ajuda: A que grupo esta regra pertence. Serve para ligar e desligar um conjunto inteiro de uma vez numa conversa, na aba Dados.
   allowFrom: opção (external, any) = "external"
-    rótulo: Quem pode acionar
+    rótulo: Aceitar mensagens do próprio número do bot
     ajuda: external faz o bot responder apenas a outras pessoas. any responde também às suas próprias mensagens.
   poolId: texto
     rótulo: Pool que responde
