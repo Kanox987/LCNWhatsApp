@@ -206,10 +206,13 @@ function grupoBloqueado (db, evento, trigger) {
 //
 // Só em execução AO VIVO: em sombra, gravar contrariaria o invariante 2 — o
 // modo existe justamente para não deixar rastro.
-function autorizarGrupoPeloDono (db, evento, trigger) {
+function autorizarGrupoPeloDono (db, evento, trigger, documento) {
   if (evento?.chat?.kind !== 'group') return false
   if (trigger?.config?.requireOwner !== true) return false
   if (conversaMarcada(db, evento.chat, CHAVE_GRUPO_ATIVO)) return false
+  // O comando que MEXE no próprio portão (/ativar, /desativar) decide sozinho:
+  // autorizar por cima faria o /desativar desligar e religar na mesma resposta.
+  if (JSON.stringify(documento ?? {}).includes(CHAVE_GRUPO_ATIVO)) return false
   gravarAtributo(db, { scopeKind: 'group', scopeId: evento.chat.id }, CHAVE_GRUPO_ATIVO, 'sim')
   return true
 }
@@ -3098,7 +3101,7 @@ export function avaliarEvento (db, evento, { interno = false } = {}) {
               // Depois do fluxo, e só se ele foi até o fim: o comando do dono
               // que ROLOU num grupo autoriza o bot ali. Antes do fluxo seria
               // pior — um comando que falhou no meio deixaria o grupo aberto.
-              autorizarGrupoPeloDono(db, evento, trigger)
+              autorizarGrupoPeloDono(db, evento, trigger, documento)
             } catch (erro) {
               // Fluxo inconsistente ou contador corrompido não pode derrubar a
               // avaliação das OUTRAS automações do mesmo evento: vira erro
