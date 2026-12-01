@@ -13,9 +13,12 @@ automação
   só link de mídia
   quem: {{params.allowFrom}}
 
-  baixa "{{message.link}}"
-    modo: {{params.modo}}
+  chama {{params.conexao}}.baixar
+    com
+      url: o link
+      modo: "{{params.modo}}"
     avisa: "{{params.ackText}}"
+    legenda: "{{params.caption}}"
     erro: "{{params.errorText}}"
 
 configurável
@@ -31,6 +34,12 @@ configurável
   errorText: texto = "Não consegui baixar essa mídia: {{erro}}"
     rótulo: Se falhar
     ajuda: {{erro}} vira o motivo.
+  caption: texto = ""
+    rótulo: Legenda da mídia
+    ajuda: Deixe vazio para usar a descrição que o serviço trouxer (a legenda do post, por exemplo).
+  conexao: texto = "garimpo"
+    rótulo: Serviço que baixa
+    ajuda: O identificador da conexão, na aba Conexões, que tem a função "baixar". Trocar de serviço é trocar a conexão, sem mexer no comando.
   poolId: texto
     rótulo: Pool que responde
     ajuda: Identificador do pool de números que vai executar este comando.
@@ -43,9 +52,9 @@ avisa nota
   Instale escolhendo o destino "conversas marcadas" com o marcador auto_download. Assim nasce desligado e vale só onde você ligar — um grupo movimentado baixaria tudo que passa.
 
 avisa exige
-  Precisa do serviço de download configurado no config.json.
+  Precisa de uma conexão de download na aba Conexões com a função "baixar" (a mesma do comando de baixar mídia).
 
 avisa nota
   Só reage a link que é post de mídia de rede conhecida. Link de outro tipo é ignorado sem responder nada — assim o bot não promete "baixando…" para descobrir depois que não há mídia. A lista de redes fica em src/engine/linkDeMidia.js.
 
-# nós: gatilho-link, baixar
+# nós: gatilho-link, chamar
