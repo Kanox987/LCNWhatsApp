@@ -156,17 +156,47 @@ function credencialDoGateway () {
   }
 }
 
+// Endereço de máquina local: 127.0.0.1, localhost, ::1.
+const ENDERECO_LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost|\[?::1\]?)(:|\/|$)/i
+
+// Numa instância HOSPEDADA o motor roda dentro de um contêiner, e "127.0.0.1"
+// ali é o próprio contêiner: nenhum serviço de download ou de imagem mora lá.
+// As conexões prontas vêm com endereço local porque quem roda o LCN na própria
+// máquina tem esses serviços ao lado; no hospedado elas só mostram um link que
+// nunca responde (conexão recusada) e fingem que existe um serviço. Por isso, lá,
+// elas não nascem — a pessoa declara a conexão que realmente tem.
+export function modoHospedado (env = process.env) {
+  return env.LCN_HOSTED_MODE === '1'
+}
+
+// Instâncias que já nasceram com as prontas locais: tira as que continuam
+// apontando para a máquina local. Só as PRONTAS (mesmo id) e só as que ainda têm
+// endereço local — se a pessoa já trocou para um endereço de verdade, fica.
+function removerProntasLocais (db) {
+  const ids = new Set(CONEXOES_PRONTAS.map((c) => c.id))
+  for (const linha of db.prepare('SELECT id, config_json FROM connections').all()) {
+    if (!ids.has(linha.id)) continue
+    const endereco = String(jsonOuNull(linha.config_json)?.endereco || '')
+    if (ENDERECO_LOCAL.test(endereco)) db.prepare('DELETE FROM connections WHERE id = ?').run(linha.id)
+  }
+}
+
 function semearProntas (db) {
   const feitas = new Set(jaSemeadas(db))
+  const hospedado = modoHospedado()
   const faltando = CONEXOES_PRONTAS.filter((c) => !feitas.has(c.id))
+  if (hospedado) removerProntasLocais(db)
   if (!faltando.length) return
+  const aSemear = hospedado
+    ? faltando.filter((c) => !ENDERECO_LOCAL.test(String(c.config?.endereco || '')))
+    : faltando
 
   const agora = new Date().toISOString()
   const doGateway = credencialDoGateway()
   const inserir = db.prepare(`INSERT OR IGNORE INTO connections
     (id, kind, config_json, secret_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`)
   db.transaction(() => {
-    for (const pronta of faltando) {
+    for (const pronta of aSemear) {
       const config = { ...pronta.config }
       // A chave nunca é COPIADA para o banco: a conexão aponta para o mesmo
       // arquivo que o gateway já usa. Copiar criaria uma segunda cópia do
