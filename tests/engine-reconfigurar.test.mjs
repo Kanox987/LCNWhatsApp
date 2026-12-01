@@ -78,7 +78,7 @@ try {
   // --- valor fora da lista de um enum não passa ----------------------------
   await api.resolver('POST', '/templates/auto-download/install', contexto({
     automationIds: { 'auto-download': 'auto-dow' },
-    parameters: { 'auto-download': { poolId: 'p' } },
+    parameters: { 'auto-download': { poolId: 'p', conexao: 'midia' } },
     scope: { include: [{ kind: 'tagged', id: 'auto_download' }] }
   }))
   const foraDaLista = await capturarErro('PUT', '/automations/auto-dow/reconfigure', {
