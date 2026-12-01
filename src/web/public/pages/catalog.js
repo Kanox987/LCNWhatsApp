@@ -325,7 +325,7 @@ function painelInstalacao ({ templates, rootTemplateId, pools, instances, naviga
       usedIds.add(automationId)
       for (const definition of template.parameters) {
         const control = controls.parameters.get(definition.key)
-        if (definition.type !== 'boolean' && !control.value.trim()) return `Preencha “${definition.label}” em “${template.name}”.`
+        if (definition.type !== 'boolean' && !control.value.trim() && !(Object.prototype.hasOwnProperty.call(definition, 'default') && definition.default === '')) return `Preencha “${definition.label}” em “${template.name}”.`
         if (definition.type === 'number' && !Number.isFinite(Number(control.value))) return `Informe um número válido em “${definition.label}”.`
       }
     }
