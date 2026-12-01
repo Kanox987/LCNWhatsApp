@@ -238,7 +238,7 @@ export function registrarRotasConnections (roteador, db) {
   // nunca automático: a conexão é do dono, e uma função que ele apagou de
   // propósito não pode voltar sozinha — é a mesma razão de "apagar tem que
   // colar".
-  roteador.get('/connections-prontas', () => CONEXOES_PRONTAS.map((c) => {
+  roteador.get('/connections-prontas', () => CONEXOES_PRONTAS.filter((c) => !modoHospedado() || !ENDERECO_LOCAL.test(String(c.config?.endereco || ''))).map((c) => {
     const linha = obter.get(c.id)
     const atuais = new Set(((jsonOuNull(linha?.config_json) || {}).funcoes || []).map((f) => f.nome))
     return {

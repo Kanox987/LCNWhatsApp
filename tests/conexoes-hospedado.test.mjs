@@ -39,3 +39,10 @@ await comAmbiente(null, () => {
   assert.deepEqual(ids(db), ['midia'], 'tira a local, mantém a que a pessoa já trocou')
   console.log('✅ hospedado: tira as locais antigas e mantém a que já aponta para fora')
 })
+
+await comAmbiente('1', () => {
+  const db = criar(); const gets = {}
+  registrarRotasConnections({ ...rotas, get (caminho, fn) { gets[caminho] = fn } }, db)
+  assert.deepEqual(gets['/connections-prontas'](), [], 'hospedado não oferece modelo com endereço local')
+  console.log('✅ hospedado: o catálogo de prontas não oferece endereço local')
+})
