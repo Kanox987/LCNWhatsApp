@@ -1,0 +1,35 @@
+template get v1
+  nome: Ver o texto bruto de uma mensagem
+  descrição: Marque (responda) uma mensagem com este comando e o bot devolve o conteúdo bruto dela: o texto como o WhatsApp entregou e os metadados (tipo, quem mandou, de onde foi encaminhada, canal, citações). Não aparece no menu. Só o dono usa. Dados de acesso à mídia (chaves e endereços de download) nunca são mostrados.
+  categoria: utilitarios
+
+automação
+  nome: Ver o texto bruto de uma mensagem
+  tipo: comando
+  dispara com: {{params.command}}
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato ou com argumentos
+  quem: qualquer um
+  só dono
+
+  se evento quoted.raw contém ""
+    responde "{{params.cabecalho}}{{quoted.raw}}"
+  senão
+    responde "{{params.semCitacaoText}}"
+
+configurável
+  command: texto = "/get"
+    rótulo: Comando
+    ajuda: Responda uma mensagem com este comando. Não entra no menu.
+  cabecalho: texto = "Mensagem marcada (bruta):\n"
+    rótulo: Primeira linha da resposta
+    ajuda: Texto que vem antes do conteúdo bruto. Pode deixar vazio.
+  semCitacaoText: texto = "Marque (responda) uma mensagem com este comando para ver o conteúdo bruto dela."
+    rótulo: Quando não marcar nada
+    ajuda: Resposta quando o comando vem sem marcar mensagem.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, condicao, responder

@@ -323,7 +323,7 @@ function soDigitos (jid) {
 // O link sai pronto porque é o que um "/dow" marcando uma mensagem precisa.
 function montarCitacao (evento) {
   const ref = evento?.message?.quotedRef
-  if (!ref?.participant && !ref?.text && !ref?.channel) return {}
+  if (!ref?.participant && !ref?.text && !ref?.channel && !ref?.raw) return {}
   const citacao = {}
   if (ref.channel?.jid) {
     citacao.channelId = ref.channel.jid
@@ -332,6 +332,7 @@ function montarCitacao (evento) {
   // O que a mensagem marcada trouxe (tipo de conteúdo), para um aviso de "não
   // achei canal" dizer o que chegou em vez de só negar.
   if (Array.isArray(ref.forms) && ref.forms.length) citacao.forms = ref.forms.join(', ')
+  if (typeof ref.raw === 'string' && ref.raw) citacao.raw = ref.raw
   if (ref.participant) {
     citacao.sender = ref.participant
     citacao.number = soDigitos(ref.participant)

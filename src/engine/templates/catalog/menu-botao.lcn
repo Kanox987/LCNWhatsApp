@@ -1,13 +1,13 @@
 template menu-botao v1
   nome: Título do botão do menu
-  descrição: Muda o título do botão que abre a lista do menu. Só o dono usa.
+  descrição: Quando o menu sai COM BOTÕES (use o comando do formato do menu), ele chega como uma mensagem com um botão — o texto desse botão é o que este comando muda (padrão: "Ver comandos"). Com o menu em texto simples não existe botão, então não muda nada. Só o dono usa.
   categoria: configuracoes
 
 automação
   nome: Título do botão do menu
   tipo: comando
   dispara com: {{params.command}}
-  menu: {{params.command}} — Muda o título do botão do menu (só o dono)
+  menu: {{params.command}} — Texto do botão do menu com botões (só o dono)
   pool: {{params.poolId}}
   acessa: texto
   casa: exato ou com argumentos
@@ -22,7 +22,7 @@ automação
 configurável
   command: texto = "/menubotao"
     rótulo: Comando
-    ajuda: Digite o comando seguido do título. Exemplo: /menubotao Ver comandos
+    ajuda: Só vale quando o menu está com botões. Digite o comando seguido do texto do botão. Exemplo: /menubotao Abrir menu. Para voltar ao padrão: /menubotao herdar.
   ondeVale: opção (chat, group_default, direct_default, other) = "chat"
     rótulo: Onde vale
     ajuda: chat = só a conversa onde o comando foi usado, group_default = todos os grupos, direct_default = todo o privado, other = outra conversa (escreva o número ou o id dela logo depois do comando).

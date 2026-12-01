@@ -1,0 +1,36 @@
+template menu-formato v1
+  nome: Formato do menu (texto ou botões)
+  descrição: Escolhe como o menu chega: texto simples, ou com botões (uma mensagem com um botão que abre a lista de comandos; o texto do botão se muda com o comando do título do botão). Só o dono usa.
+  categoria: configuracoes
+
+automação
+  nome: Formato do menu (texto ou botões)
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Menu em texto ou com botões (só o dono)
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato ou com argumentos
+  quem: qualquer um
+  só dono
+
+  configura menu
+    campo: format
+    onde vale: {{params.ondeVale}}
+    confirma: "{{params.confirmText}}"
+
+configurável
+  command: texto = "/menuformato"
+    rótulo: Comando
+    ajuda: Mande o comando sozinho e toque num botão (Texto ou Com botões). Também vale escrever: /menuformato com botões
+  ondeVale: opção (chat, group_default, direct_default, other) = "chat"
+    rótulo: Onde vale
+    ajuda: chat = só a conversa onde o comando foi usado, group_default = todos os grupos, direct_default = todo o privado, other = outra conversa (escreva o número ou o id dela logo depois do comando).
+  confirmText: texto = "Formato do menu atualizado."
+    rótulo: Confirmação
+    ajuda: Resposta enviada quando a configuração é salva.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, configurar

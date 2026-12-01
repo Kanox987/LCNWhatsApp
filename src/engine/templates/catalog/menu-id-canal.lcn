@@ -1,6 +1,6 @@
 template menu-id-canal v1
   nome: Descobrir o ID de um canal
-  descrição: Encaminhe ao bot uma mensagem de um canal e responda a ela com este comando: o bot devolve o ID e o nome do canal, prontos para usar no comando do selo de canal.
+  descrição: Encaminhe ao bot uma POSTAGEM de um canal (o botão encaminhar da própria postagem; link de canal ou de grupo não vale) e responda a ela com este comando: o bot devolve o ID e o nome do canal, prontos para usar no comando do selo de canal. Se não achar, use o comando /get na mesma mensagem para ver o que ela trouxe.
   categoria: configuracoes
 
 automação
@@ -17,7 +17,10 @@ automação
   se evento quoted.channelId contém ""
     responde "{{params.okText}}"
   senão
-    responde "{{params.semCanalText}}"
+    se evento quoted.forms contém ""
+      responde "{{params.semCanalText}}"
+    senão
+      responde "{{params.semCitacaoText}}"
 
 configurável
   command: texto = "/idcanal"
@@ -26,11 +29,14 @@ configurável
   okText: texto = "Canal: {{quoted.channelName}}\nID: {{quoted.channelId}}\n\nPara usar como selo: /canallink {{quoted.channelId}} {{quoted.channelName}}"
     rótulo: Resposta com o ID
     ajuda: Pode usar {{quoted.channelId}} e {{quoted.channelName}}.
-  semCanalText: texto = "Não achei um canal nessa mensagem. Encaminhe ao bot uma mensagem do canal e responda a ela com este comando."
+  semCanalText: texto = "Não achei um canal nessa mensagem. Ela chegou como: {{quoted.forms}}. Encaminhe ao bot uma POSTAGEM do canal (pelo botão encaminhar da postagem; um link de canal ou de grupo não serve) e responda a ela com este comando. Para ver o que a mensagem trouxe de verdade: /get."
     rótulo: Quando não achar
     ajuda: Resposta quando a mensagem respondida não veio de um canal.
+  semCitacaoText: texto = "Você não marcou nenhuma mensagem. Encaminhe ao bot uma POSTAGEM do canal e responda a ela com este comando."
+    rótulo: Quando não marcar nada
+    ajuda: Resposta quando o comando vem sem marcar mensagem.
   poolId: texto
     rótulo: Pool que responde
     ajuda: Identificador do pool de números que executa este comando.
 
-# nós: gatilho-comando, condicao, responder
+# nós: gatilho-comando, condicao, condicao, responder

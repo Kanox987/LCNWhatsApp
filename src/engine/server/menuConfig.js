@@ -209,7 +209,7 @@ export function valorDoComando (campo, argumento) {
     return canal.desligar ? { valor: '' } : { valor: { jid: canal.jid, name: canal.name } }
   }
   if (campo === 'photo') {
-    return ['desligar', 'desliga', 'nenhuma', 'sem foto'].includes(semAcento(bruto)) ? { valor: '' } : { erro: 'Mande a foto com o comando na legenda (ou responda uma foto com o comando). Para tirar: desligar.' }
+    return ['0', 'desligar', 'desliga', 'nenhuma', 'sem foto', 'nao', 'n'].includes(semAcento(bruto)) ? { valor: '' } : { erro: 'Mande a foto com o comando na legenda (ou responda uma foto com o comando). Para tirar a foto: 0.' }
   }
   // `families`: o texto vai como foi escrito; `limpar` separa por vírgula,
   // normaliza e entende "todas".
@@ -223,7 +223,7 @@ export function usoDoCampo (campo, comOutraConversa = false) {
     header: 'o cabeçalho novo',
     footer: 'o rodapé novo',
     emptyText: 'o texto para quando não houver comando',
-    buttonTitle: 'o título novo do botão',
+    buttonTitle: 'o título novo do botão que abre a lista do menu (só aparece quando o menu sai com botões: use o comando do formato do menu)',
     format: 'o formato: texto ou com botões',
     numbered: '1 (numerar) ou 0 (não numerar)',
     families: 'as famílias, separadas por vírgula, ou todas',
@@ -231,7 +231,7 @@ export function usoDoCampo (campo, comOutraConversa = false) {
     mode: 'automático (monta pelos comandos) ou estático (mostra o seu texto)',
     staticText: 'o texto do menu',
     channel: 'o id do canal e, se quiser, o nome dele (ou desligar)',
-    photo: 'desligar — para pôr a foto, mande a foto com o comando na legenda'
+    photo: '0 — para tirar a foto. Para pôr uma, mande a foto com o comando na legenda'
   }
   // Só chega aqui com outra conversa: nos outros alvos, voltar ao padrão não
   // precisa de nada depois do comando.
@@ -323,6 +323,12 @@ export function perguntaDoCampo (campo, comando, config = {}) {
     return {
       texto: `Em que formato o menu sai?\nAgora: ${config.format === 'interactive' ? 'com botões' : 'texto'}.`,
       botoes: [{ id: `${comando} texto`, text: 'Texto' }, { id: `${comando} com botões`, text: 'Com botões' }]
+    }
+  }
+  if (campo === 'photo') {
+    return {
+      texto: `Foto do menu.\nAgora: ${config.photo ? 'com foto' : 'sem foto'}.\nPara pôr ou trocar, mande a foto com o comando na legenda (ou responda uma foto com o comando).`,
+      botoes: [{ id: `${comando} 0`, text: 'Tirar a foto (0)' }]
     }
   }
   return null

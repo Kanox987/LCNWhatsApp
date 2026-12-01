@@ -9,7 +9,7 @@ import { avaliarEvento } from '../src/engine/server/evaluator.js'
 import { criarApi } from '../src/engine/server/api.js'
 import { definirDono } from '../src/engine/server/owners.js'
 import { ehIdDeCanal, lerCanal, lerModo, limparConfigDeMenu as limpar, valorDoComando } from '../src/engine/server/menuConfig.js'
-import { acharCanalEncaminhado, construirEventoDeMensagem } from '../src/engine/zapoAdapter.js'
+import { acharCanalEncaminhado, brutoDaCitacao, construirEventoDeMensagem } from '../src/engine/zapoAdapter.js'
 import { executarComandos } from '../src/engine/gatewayExecutor.js'
 import { carregarCatalogo } from '../src/engine/templates/catalog.js'
 
@@ -22,9 +22,9 @@ const ctx = (body = null) => ({ body, query: new URLSearchParams(''), req: { hea
 const agora = new Date().toISOString()
 db.prepare('INSERT INTO pools (id, label, created_at, updated_at) VALUES (?, ?, ?, ?)').run('p1', 'Pool', agora, agora)
 
-const NOVOS = ['menu-nome-bot', 'menu-canal-link', 'menu-id-canal', 'menu-familias', 'menu-modo', 'menu-texto-fixo', 'menu-so-disponivel', 'menu-foto', 'menu-rodape', 'menu-vazio', 'menu-botao', 'menu-padrao']
+const NOVOS = ['menu-nome-bot', 'menu-canal-link', 'menu-id-canal', 'menu-familias', 'menu-modo', 'menu-texto-fixo', 'menu-so-disponivel', 'menu-foto', 'menu-rodape', 'menu-vazio', 'menu-botao', 'menu-padrao', 'menu-formato', 'get']
 const todos = [...carregarCatalogo().keys()]
-check('o catálogo traz os 12 comandos novos', NOVOS.every((id) => todos.includes(id)), todos.join(','))
+check('o catálogo traz os 14 comandos novos', NOVOS.every((id) => todos.includes(id)), todos.join(','))
 
 const parametros = { menu: { poolId: 'p1' }, 'config-menu': { poolId: 'p1' } }
 for (const id of NOVOS) parametros[id] = { poolId: 'p1' }
@@ -131,7 +131,10 @@ const respId = texto1(avaliarEvento(db, comCanal).results, 'menu-id-canal') || '
 check('com mensagem de canal na citação, devolve o ID e o nome', respId.includes(CANAL) && respId.includes('Meu Canal'), respId)
 check('e sugere o comando do selo já preenchido', respId.includes(`/canallink ${CANAL}`), respId)
 const semCanal = texto1(rodar(DONO, '/idcanal'), 'menu-id-canal') || ''
-check('sem canal na citação, o comando explica', semCanal.includes('Não achei um canal') && !semCanal.includes('{{'), semCanal)
+check('sem canal na citação, o comando explica', semCanal.includes('não marcou') && !semCanal.includes('{{'), semCanal)
+const linkGrupo = evento(DONO, '/idcanal'); linkGrupo.message.quotedRef = { provider: 'zapo', id: 'q2', text: 'https://chat.whatsapp.com/AbC', forms: ['extendedTextMessage'] }
+const respLink = texto1(avaliarEvento(db, linkGrupo).results, 'menu-id-canal') || ''
+check('citando um link de grupo, diz o que chegou e aponta o /get', respLink.includes('extendedTextMessage') && respLink.includes('/get'), respLink)
 
 // --- famílias por enquete -------------------------------------------------------
 const rf = rodar(DONO, '/menufamilias')
@@ -176,8 +179,36 @@ check('sem canal no payload, nada de contextInfo', envios.length === 1 && !envio
 
 // --- foto --------------------------------------------------------------------
 const semMidia = rodar(DONO, '/menufoto')
-check('/menufoto sem foto explica o que fazer', /foto/i.test(texto1(semMidia, 'menu-foto') || ''), texto1(semMidia, 'menu-foto'))
-check('/menufoto desligar é aceito', typeof texto1(rodar(DONO, '/menufoto desligar'), 'menu-foto') === 'string')
+const perguntaFoto = semMidia.flatMap((r) => r.commands || []).find((c) => c.commandType === 'whatsapp.buttons')
+check('/menufoto sem foto pergunta com o botão de tirar (0)', /foto/i.test(perguntaFoto?.payload?.text || '') && perguntaFoto?.payload?.buttons?.some((b) => b.id === '/menufoto 0'), JSON.stringify(perguntaFoto?.payload))
+check('/menufoto 0 tira a foto', texto1(rodar(DONO, '/menufoto 0'), 'menu-foto') === 'Foto do menu atualizada.')
+check('/menufoto desligar continua aceito', typeof texto1(rodar(DONO, '/menufoto desligar'), 'menu-foto') === 'string')
+check('valorDoComando: foto aceita 0', valorDoComando('photo', '0').valor === '')
+
+// --- formato do menu (onde o botão do menu aparece) --------------------------------
+const perguntaFormato = rodar(DONO, '/menuformato').flatMap((r) => r.commands || []).find((c) => c.commandType === 'whatsapp.buttons')
+check('/menuformato sozinho pergunta texto ou com botões', perguntaFormato?.payload?.buttons?.length === 2, JSON.stringify(perguntaFormato?.payload))
+check('/menuformato com botões grava', texto1(rodar(DONO, '/menuformato com botões'), 'menu-formato') === 'Formato do menu atualizado.')
+
+// --- /get: conteúdo bruto da mensagem marcada -----------------------------------------------
+const comRaw = evento(DONO, '/get')
+comRaw.message.quotedRef = { provider: 'zapo', id: 'q9', raw: '{\n  "mensagemMarcada": { "conversation": "oi" }\n}' }
+const respGet = texto1(avaliarEvento(db, comRaw).results, 'get') || ''
+check('/get marcando mensagem devolve o bruto', respGet.includes('"conversation": "oi"') && !respGet.includes('{{'), respGet)
+const semGet = texto1(rodar(DONO, '/get'), 'get') || ''
+check('/get sem marcar explica', semGet.includes('Marque'), semGet)
+const membroGet = evento(MEMBRO, '/get')
+membroGet.message.quotedRef = { provider: 'zapo', id: 'q9', raw: 'x' }
+check('membro não usa /get', texto1(avaliarEvento(db, membroGet).results, 'get') === undefined)
+check('/get não aparece no menu', !(menuPara(DONO) || '').includes('/get'))
+
+// --- texto bruto montado pelo adaptador: nada de segredo de mídia --------------------------
+const bruto = brutoDaCitacao({
+  stanzaId: 'S1', participant: 'x@s.whatsapp.net',
+  quotedMessage: { imageMessage: { caption: 'legenda', mediaKey: 'SEGREDO', directPath: '/v/t62/SEGREDO2', url: 'https://mmg/SEGREDO3', jpegThumbnail: new Uint8Array(40), contextInfo: { forwardedNewsletterMessageInfo: { newsletterJid: '1@newsletter', newsletterName: 'C' } } } }
+}, null) || ''
+check('bruto mostra legenda e o canal de origem', bruto.includes('legenda') && bruto.includes('1@newsletter'), bruto)
+check('bruto NÃO mostra chave, caminho, endereço nem miniatura', !/SEGREDO|jpegThumbnail|mediaKey|directPath/.test(bruto), bruto)
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTODOS OS CASOS PASSARAM')
 process.exit(falhas ? 1 : 0)
