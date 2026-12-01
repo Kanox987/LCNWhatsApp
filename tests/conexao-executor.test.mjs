@@ -212,5 +212,20 @@ const recusa = async (fn) => { try { await fn(); return null } catch (e) { retur
     JSON.stringify(r.midias))
 }
 
+// --- serviço atrás de um gateway: arquivos ganham o prefixo declarado ----
+{
+  const decl = JSON.parse(JSON.stringify(DECLARACAO))
+  decl.funcoes[0].resposta.prefixoDosArquivos = '/v1/garimpo'
+  const s = servico([
+    { job: 'j1' },
+    { estado: 'pronto', midias: [{ url: '/media/abc', tipo: 'video', mime: 'video/mp4', nome: 'v.mp4' }] },
+    { arquivo: 'video' }
+  ])
+  await criarExecutorDeConexao({ buscar: s.buscar, dormir: semDormir }).executar(decl, 'baixar', { url: 'https://x/y' })
+  check('prefixo declarado entra antes do caminho do arquivo',
+    s.chamadas[2].url === 'https://api.exemplo.com/v1/garimpo/media/abc', s.chamadas[2].url)
+  check('e a credencial acompanha o arquivo', /CHAVE-SECRETA/.test(JSON.stringify(s.chamadas[2].headers)))
+}
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTODOS OS CASOS DO EXECUTOR DE CONEXÃO PASSARAM')
 process.exit(falhas ? 1 : 0)

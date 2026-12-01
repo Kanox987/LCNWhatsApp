@@ -409,6 +409,12 @@ function validarRespostaPorForma (resposta, onde) {
     ordemDosTipos: Array.isArray(resposta.ordemDosTipos) && resposta.ordemDosTipos.length
       ? resposta.ordemDosTipos.map((tipo) => tipoDeEnvioValidado(tipo, onde))
       : null,
+    // ONDE FICAM OS ARQUIVOS quando o serviço devolve só "/media/abc": atrás de
+    // um gateway o caminho público ganha um prefixo ("/v1/garimpo") que o
+    // serviço de dentro desconhece. Opcional; vazio usa o endereço como veio.
+    prefixoDosArquivos: typeof resposta.prefixoDosArquivos === 'string' && resposta.prefixoDosArquivos.trim()
+      ? resposta.prefixoDosArquivos.trim().replace(/\/+$/, '')
+      : null,
     campoDoErro: resposta.campoDoErro ? String(resposta.campoDoErro) : null
   }
 }

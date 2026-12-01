@@ -172,6 +172,7 @@ function editorDeFuncao (funcao, { endereco, aoRemover }) {
   const campoDoEstado = el('input', { type: 'text', value: funcao?.resposta?.campoDoEstado || '', placeholder: 'estado' })
   const estadosEmAndamento = el('input', { type: 'text', value: (funcao?.resposta?.estadosEmAndamento || []).join(', '), placeholder: 'na_fila, baixando' })
   const campoDoResultado = el('input', { type: 'text', value: funcao?.resposta?.campoDoResultado || '', placeholder: 'midias' })
+  const prefixoDosArquivos = el('input', { type: 'text', value: funcao?.resposta?.prefixoDosArquivos || '', placeholder: '/v1/garimpo' })
   const campoDoErro = el('input', { type: 'text', value: funcao?.resposta?.campoDoErro || '', placeholder: 'erro' })  // do acompanhamento de trabalho
   const campoDaDescricao = el('input', { type: 'text', value: funcao?.resposta?.campoDaDescricao || '', placeholder: 'descricao' })
   const modeloDaDescricao = el('input', { type: 'text', value: funcao?.resposta?.modeloDaDescricao || '', placeholder: '🎵 {{metadados.faixa ?? titulo}}' })
@@ -259,6 +260,7 @@ function editorDeFuncao (funcao, { endereco, aoRemover }) {
       field('Campo do resultado', campoDoResultado),
       field('Campo do erro', campoDoErro, 'Opcional.')
     ]),
+    field('Prefixo dos arquivos', prefixoDosArquivos, 'Opcional: entra antes do endereço de cada arquivo que o serviço devolve (ex.: /media/abc vira /v1/garimpo/media/abc).'),
     field('Campo da legenda', campoDaDescricao, 'Opcional: de onde sai o texto que acompanha o que foi entregue. Vazio usa "descricao".'),
     field('Legenda escrita', modeloDaDescricao, 'Opcional e ganha do campo acima: escreva a legenda com os campos da resposta — "🎵 {{metadados.faixa ?? titulo}}". {{a ?? b}} usa o primeiro que tiver valor, e |tempo vira 299 em 4:59. Linha sem nenhum valor some.'),
     field('Ordem de envio', ordemDosTipos, 'Opcional: em que ordem os arquivos saem, por tipo, separados por vírgula — "foto, áudio" manda a capa antes da música. O que não estiver na lista vai no fim.')
@@ -400,6 +402,7 @@ function editorDeFuncao (funcao, { endereco, aoRemover }) {
         campoDoEstado: campoDoEstado.value.trim(),
         estadosEmAndamento: estadosEmAndamento.value.split(',').map((e) => e.trim()).filter(Boolean),
         campoDoResultado: campoDoResultado.value.trim(),
+        prefixoDosArquivos: prefixoDosArquivos.value.trim() || null,
         campoDaDescricao: campoDaDescricao.value.trim() || null,
         modeloDaDescricao: modeloDaDescricao.value.trim() || null,
         ordemDosTipos: ordemDosTipos.value.split(',').map((t) => t.trim()).filter(Boolean),

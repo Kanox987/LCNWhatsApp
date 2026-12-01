@@ -571,7 +571,7 @@ export function criarExecutorDeConexao ({
     if (erroDoServico) throw new ErroDeConexao(String(erroDoServico))
 
     const lista = porCaminho(final, funcao.resposta.campoDoResultado)
-    const buscados = await buscarArquivos(lista, { base: declaracao.endereco, cabecalhos, lote })
+    const buscados = await buscarArquivos(lista, { base: declaracao.endereco, prefixo: funcao.resposta.prefixoDosArquivos || '', cabecalhos, lote })
     // A ordem declarada, quando existe: a capa antes da música, por exemplo.
     // O que não está na lista vai para o fim, na ordem em que veio.
     if (funcao.resposta.ordemDosTipos) {
@@ -604,7 +604,7 @@ export function criarExecutorDeConexao ({
   // fotos, recusar tudo por causa de um vídeo entregaria zero foto. Se nenhum
   // couber, aí sim é erro. E quem entrega precisa saber quantos ficaram de
   // fora — entregar 8 de 10 calado faria a pessoa achar que o post tinha 8.
-  async function buscarArquivos (lista, { base, cabecalhos, lote }) {
+  async function buscarArquivos (lista, { base, prefixo = '', cabecalhos, lote }) {
     const itens = Array.isArray(lista) ? lista.filter((m) => m?.url) : []
     const midias = []
     let foraPorTamanho = 0
@@ -618,7 +618,7 @@ export function criarExecutorDeConexao ({
         maior = Math.max(maior, item.bytes)
         continue
       }
-      const url = /^https?:\/\//i.test(item.url) ? item.url : `${base}${item.url}`
+      const url = /^https?:\/\//i.test(item.url) ? item.url : `${base}${item.url.startsWith('/') ? prefixo : ''}${item.url}`
       let recebida
       try {
         recebida = await buscarMidia(url, { method: 'GET', headers: cabecalhos }, lote)
