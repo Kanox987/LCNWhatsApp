@@ -11,6 +11,7 @@
 // Função pura, sem DOM, para rodar em teste contra a referência real.
 import { comecaCom } from './realce.js'
 import { ajudaNoCursor } from './ajuda-no-cursor.js'
+import { campoDoEvento, descreverCampo } from './campos-do-evento.js'
 
 // Um texto curto para a caixa. A explicação técnica fica de reserva para o
 // campo que não tem ajuda escrita para pessoas.
@@ -51,6 +52,66 @@ function chaveDaLinha (resto, itens) {
   return achado
 }
 
+// O dado entre chaves sob o ponteiro: `{{quoted.channelId}}`. Vale em qualquer
+// linha, inclusive dentro do texto de uma ação — por isso vem antes de tudo.
+function ajudaDoMarcador (atual, coluna, referencia) {
+  for (const m of atual.matchAll(/\{\{\s*([^{}]*?)\s*\}\}/g)) {
+    if (coluna < m.index || coluna >= m.index + m[0].length) continue
+    return ajudaDoCaminho(m[1], referencia, 'dado')
+  }
+  return null
+}
+
+function ajudaDoCaminho (caminho, referencia, naoAchado) {
+  const campo = campoDoEvento(referencia.campos, caminho)
+  if (campo) return { ...descreverCampo(campo), titulo: caminho }
+  return {
+    titulo: caminho,
+    rotulo: 'dado desconhecido',
+    texto: `Este ${naoAchado} não está no catálogo dos dados da mensagem. Se vem de uma conexão, confira o nome do campo na resposta dela (resultado.dados.…); se é variável sua, ela precisa estar declarada.`,
+    aceita: null,
+    padrao: null,
+    obrigatorio: false
+  }
+}
+
+const sem = (p) => ({ aceita: null, padrao: null, obrigatorio: false, ...p })
+
+// Condição: `se evento quoted.channelId contém "x"`. Cada pedaço explica a si
+// mesmo — a palavra de origem, o caminho do dado, o operador e o valor.
+function ajudaDaCondicao (resto, recuo, coluna, referencia) {
+  const c = referencia.condicao
+  const tokens = [...resto.matchAll(/"[^"]*"|\S+/g)].map((m) => ({ t: m[0], ini: recuo + m.index, fim: recuo + m.index + m[0].length }))
+  const dentro = tokens.findIndex((k) => coluna >= k.ini && coluna < k.fim)
+  if (dentro < 0) return null
+  const palavras = tokens.map((k) => k.t)
+  const i0 = palavras[0] === 'senão' ? 2 : 1 // `senão se`
+  if (dentro < i0) return null
+  const origem = palavras[i0]
+  const operadores = (c.operadoresDetalhados || []).map((o) => o.palavra)
+  // O operador pode ter duas palavras ("começa com"): acha-se o primeiro que
+  // casa depois do operando e confere se o ponteiro está nele.
+  const ini = i0 + (origem === 'var' ? 3 : 2)
+  for (const o of [...(c.operadoresDetalhados || [])].sort((a, b) => b.palavra.length - a.palavra.length)) {
+    const n = o.palavra.split(' ').length
+    if (palavras.slice(ini, ini + n).join(' ') === o.palavra && dentro >= ini && dentro < ini + n) {
+      return sem({ titulo: o.palavra, rotulo: 'operador de comparação', texto: o.ajuda || `Compara os dois lados com "${o.palavra}".`, aceita: operadores })
+    }
+  }
+  const glossario = (id) => (c.origens || []).find((x) => x.id === id)
+  if (dentro === i0 && (origem === 'evento' || origem === 'var')) {
+    const g = glossario(origem === 'evento' ? 'event' : 'variable')
+    return sem({ titulo: origem, rotulo: g?.rotulo || 'de onde vem o valor', texto: g?.ajuda || null, aceita: ['evento', 'var'] })
+  }
+  if (origem === 'evento' && dentro === i0 + 1) return ajudaDoCaminho(palavras[dentro], referencia, 'dado')
+  if (origem === 'var' && dentro > i0 && dentro < ini) {
+    const campo = campoDoEvento(referencia.campos, `var.${palavras[i0 + 1]}.${palavras[i0 + 2] || 'x'}`)
+    return campo ? sem({ titulo: palavras[dentro], rotulo: dentro === i0 + 1 ? 'escopo da variável' : 'nome da variável', texto: dentro === i0 + 1 ? 'De quem é a variável: chat, sender, member, target, global…' : campo.ajuda }) : null
+  }
+  if (dentro >= ini) return sem({ titulo: palavras[dentro], rotulo: 'valor comparado', texto: 'O valor fixo contra o qual o dado é comparado. Texto entre aspas; número sem aspas.' })
+  return null
+}
+
 /**
  * A ajuda da palavra na posição apontada, ou `null` quando o ponteiro está em
  * espaço vazio ou numa linha que a linguagem não conhece.
@@ -75,6 +136,13 @@ export function ajudaNaPosicao ({ texto = '', linha = 1, coluna = 0, referencia 
   if (coluna < recuo || coluna >= atual.length) return null
   const resto = atual.slice(recuo)
   if (resto.startsWith('#')) return null
+
+  const marcador = ajudaDoMarcador(atual, coluna, referencia)
+  if (marcador) return marcador
+  if ((comecaCom(resto, 'se') || comecaCom(resto, 'senão')) && referencia.condicao) {
+    const pedaco = ajudaDaCondicao(resto, recuo, coluna, referencia)
+    if (pedaco) return pedaco
+  }
 
   // Ação, ou um campo dela. A regra de "qual ação" é a do painel lateral, para
   // a caixa e o painel nunca explicarem coisas diferentes. Só vale quando a

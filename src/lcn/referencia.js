@@ -29,6 +29,7 @@ import {
   ORIGENS, PALAVRAS_DE_OPERANDO, PRIORIDADES, RECUSAS_SEM_VAGA, TIPOS_DE_CONFIG, TIPOS_DE_MENSAGEM, TIPOS_DE_VALOR,
   BLOCOS_DE_CONDICAO, PROFUNDIDADE_CONDICOES_PADRAO
 } from './vocabulario.js'
+import { CAMPOS_DO_EVENTO } from './campos-do-evento.js'
 
 // --- trechos prontos ------------------------------------------------------
 //
@@ -630,6 +631,11 @@ export function montarReferencia ({ prosa = null, schema = null } = {}) {
       forma: 'se <o que> <operador> <o que>',
       ajuda: `Use dois espaços por nível. Condições no mesmo nível executam em sequência; condições dentro de um ramo só executam quando ele é escolhido. "senão se" testa outra condição no ramo falso. Um ramo pode ficar vazio, mas pelo menos um precisa ter ação. O limite padrão é ${PROFUNDIDADE_CONDICOES_PADRAO} condições aninhadas (cada "senão se" conta mais um nível), ajustável por LCN_MAX_PROFUNDIDADE_CONDICOES ou pela opção maxProfundidade do compilador.`,
       operadores: Object.freeze(Object.values(OPERADORES)),
+      // O operador com a explicação de cada um (a mesma da aba de dados), para
+      // a ajuda ao passar o mouse não precisar adivinhar pelo texto.
+      operadoresDetalhados: Object.freeze(Object.entries(OPERADORES).map(([id, palavra]) => Object.freeze({
+        id, palavra, ajuda: (prosa?.OPERADORES || []).find((o) => o.id === id)?.ajuda || null
+      }))),
       origens: Object.freeze((prosa?.ORIGENS_DE_OPERANDO || []).map((o) => Object.freeze({ ...o })))
     }),
     enums: Object.freeze({
@@ -647,6 +653,7 @@ export function montarReferencia ({ prosa = null, schema = null } = {}) {
       prioridades: Object.freeze(Object.values(PRIORIDADES)),
       recusasSemVaga: Object.freeze(Object.values(RECUSAS_SEM_VAGA))
     }),
+    campos: CAMPOS_DO_EVENTO,
     trechos: TRECHOS,
     palavras: palavrasParaRealce()
   })

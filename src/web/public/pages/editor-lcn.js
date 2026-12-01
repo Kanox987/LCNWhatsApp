@@ -194,17 +194,21 @@ export function editorLcn ({ texto = '', botoes = [] } = {}) {
     const dica = lugar && ajudaNaPosicao({ texto: area.value, linha: lugar.linha, coluna: lugar.coluna, referencia })
     if (!dica) { esconderCaixa(); return }
     const linhaDe = (rotulo, valor) => el('p', { className: 'lcn-dica-linha' }, [el('strong', { text: `${rotulo} ` }), valor])
-    caixa.replaceChildren(
+    // `null` entre os filhos viraria o texto "null" na caixa: o que não se
+    // aplica sai da lista antes de chegar ao DOM.
+    caixa.replaceChildren(...[
       el('div', { className: 'lcn-dica-titulo' }, [
         el('code', { text: dica.titulo }),
         dica.rotulo ? el('span', { text: dica.rotulo }) : null
-      ]),
+      ].filter(Boolean)),
       dica.texto ? el('p', { className: 'lcn-dica-texto', text: dica.texto }) : null,
+      dica.exemplo ? linhaDe('Exemplo:', dica.exemplo) : null,
+      dica.podeFaltar ? el('p', { className: 'lcn-dica-linha', text: 'Pode faltar: sem o dado, o {{marcador}} fica literal no texto e a condição não casa.' }) : null,
       dica.aceita ? linhaDe('Aceita:', dica.aceita.join(' · ')) : null,
       dica.padrao !== null && dica.padrao !== undefined ? linhaDe('Padrão:', String(dica.padrao)) : null,
       dica.campos ? linhaDe('Campos:', dica.campos.join(' · ')) : null,
       dica.obrigatorio ? el('p', { className: 'lcn-dica-linha', text: 'Obrigatório.' }) : null
-    )
+    ].filter(Boolean))
     caixa.hidden = false
     // Encostada no ponteiro, sem passar da borda direita da moldura.
     const moldura = caixa.parentElement

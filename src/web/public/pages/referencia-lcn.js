@@ -312,6 +312,13 @@ export function referenciaLcn ({ inserir }) {
             : null
         ])
       ]),
+      grupo('Dados da mensagem e da resposta', (ref.campos || []).length, [
+        el('p', { className: 'lcn-ref-marcas', text: 'Escreva entre chaves no texto — {{sender.name}} — ou numa condição: se evento sender.name contém "a". Dado que não existe naquela mensagem fica ausente: no texto o {{marcador}} aparece literal, e a condição não casa. Os campos de resultado.* valem depois de uma função de conexão.' }),
+        ...(ref.campos || []).map((c) => dobravel(c.caminho, `${c.tipo}${c.vazio ? ' · pode faltar' : ''}`, [
+          el('p', { text: c.ajuda }),
+          c.exemplo ? el('p', { className: 'lcn-ref-exemplo', text: `Exemplo: ${c.exemplo}` }) : null
+        ]))
+      ]),
       grupo('Template e configuração', ref.template.length + ref.blocos.length, [
         ...ref.template.map((c) => dobravel(`${c.chave}:`, 'no cabeçalho do template', [
           c.ajuda ? el('p', { text: c.ajuda }) : null
