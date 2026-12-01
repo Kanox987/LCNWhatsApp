@@ -55,7 +55,7 @@
           "description": "Tira este comando da lista do /menu. Sem isto, todo comando publicado na conversa aparece, inclusive o próprio menu — o rótulo cai no comando quando não há menuLabel, então apagar o rótulo não esconde nada."
         },
         "family": {
-          "type": "string",
+          "type": ["string", "null"],
           "minLength": 1,
           "maxLength": 60
         }

@@ -2777,6 +2777,9 @@ function automacoesVisiveisEm (db, chatDoEvento, familiasPermitidas = null, quem
     if (documento.display?.menuHidden) continue
     const familia = familiaDoDocumento(documento)
     if (!familia) continue
+    // Família reservada "oculta": agrupa e liga/desliga como qualquer outra,
+    // mas nunca aparece no /menu.
+    if (normalizarFamilia(familia) === 'oculta') continue
     if (familiasPermitidas && !familiasPermitidas.has(normalizarFamilia(familia))) continue
     const trigger = acharTrigger(documento)
     // SÓ O QUE QUEM PEDIU PODE USAR. A mesma régua do portão que decide se o

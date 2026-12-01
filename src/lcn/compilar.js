@@ -1089,7 +1089,13 @@ export function compilar (texto, { maxProfundidade = process.env.LCN_MAX_PROFUND
         break
       }
       case 'exemplo': if (valor.trim()) display.menuExample = valor.trim(); else delete display.menuExample; break
-      case 'família': display.family = valor; break
+      case 'família':
+        // "nenhuma" é uma ESCOLHA, não uma ausência: guarda null, e o
+        // template não reaplica a categoria dele por cima na instalação.
+        // Sem família o comando responde normalmente e não entra no /menu.
+        if (/^(nenhuma|sem|nada|—|-)$/i.test(valor.trim()) || !valor.trim()) display.family = null
+        else display.family = valor.trim()
+        break
       case 'onde': doc.scope.include.push(lerDestino(valor, l.n)); break
       case 'menos': doc.scope.exclude.push(lerDestino(valor, l.n)); break
       case 'pool': doc.responder.poolId = valor; break

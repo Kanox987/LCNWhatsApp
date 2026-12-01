@@ -249,6 +249,7 @@ export function descompilar (documento, template = null) {
     h(`dispara com: ${comandoEscrito}`)
   }
   if (documento.display?.family) h(`família: ${documento.display.family}`)
+  else if (documento.display?.family === null) h('família: nenhuma')
   if (documento.display?.menuHidden) h('menu: não')
   else if (documento.display?.menuLabel) {
     const desc = documento.display.menuDescription

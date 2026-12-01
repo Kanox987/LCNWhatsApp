@@ -105,7 +105,8 @@ export function renderizarTemplate (template, parametrosFornecidos = {}) {
   // É VALOR INICIAL, não imposição: o template pode declarar a própria família
   // (e aí ela ganha), e quem editar o texto depois troca para o que quiser.
   // A lista fechada de categorias continua valendo só para o catálogo.
-  if (template?.category && !documento?.display?.family) {
+  // `family: null` é "sem família" por escolha do template: não se sobrescreve.
+  if (template?.category && documento?.display?.family !== null && !documento?.display?.family) {
     documento.display = { ...(documento.display || {}), family: template.category }
   }
   return documento
