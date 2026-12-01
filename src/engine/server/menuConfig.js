@@ -148,7 +148,7 @@ export function lerModo (texto) {
 export function lerCanal (texto) {
   const bruto = String(texto ?? '').trim()
   const palavra = semAcento(bruto)
-  if (['desligar', 'desliga', 'nenhum', 'sem canal', 'off', 'nao'].includes(palavra)) return { desligar: true }
+  if (['0', 'desligar', 'desliga', 'nenhum', 'sem canal', 'off', 'nao'].includes(palavra)) return { desligar: true }
   const [primeiro, ...resto] = bruto.split(/\s+/)
   const jid = /@newsletter$/.test(primeiro) ? primeiro : `${primeiro}@newsletter`
   if (!ehIdDeCanal(jid)) return null
@@ -205,7 +205,7 @@ export function valorDoComando (campo, argumento) {
   }
   if (campo === 'channel') {
     const canal = lerCanal(bruto)
-    if (!canal) return { erro: 'Escreva o id do canal (o que o comando de id mostra) e, se quiser, o nome dele. Para tirar: desligar.' }
+    if (!canal) return { erro: 'Escreva o id do canal (o que o comando de id mostra) e, se quiser, o nome dele. Para tirar: 0.' }
     return canal.desligar ? { valor: '' } : { valor: { jid: canal.jid, name: canal.name } }
   }
   if (campo === 'photo') {
@@ -230,7 +230,7 @@ export function usoDoCampo (campo, comOutraConversa = false) {
     onlyAvailable: '1 (só o que a pessoa pode usar) ou 0 (todos os comandos)',
     mode: 'automático (monta pelos comandos) ou estático (mostra o seu texto)',
     staticText: 'o texto do menu',
-    channel: 'o id do canal e, se quiser, o nome dele (ou desligar)',
+    channel: 'o id do canal e, se quiser, o nome dele (ou 0 para tirar)',
     photo: '0 — para tirar a foto. Para pôr uma, mande a foto com o comando na legenda'
   }
   // Só chega aqui com outra conversa: nos outros alvos, voltar ao padrão não

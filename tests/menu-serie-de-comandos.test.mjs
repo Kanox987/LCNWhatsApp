@@ -111,7 +111,7 @@ check('texto sem escolha (/nomebot) continua só explicando', rodar(DONO, '/nome
 // --- canal -----------------------------------------------------------------
 const CANAL = '120363000000000001@newsletter'
 check('lerCanal aceita "ID nome" e acrescenta @newsletter', lerCanal('120363000000000001 Meu Canal')?.jid === CANAL && lerCanal(`${CANAL} Meu Canal`)?.name === 'Meu Canal')
-check('lerCanal: desligar liga o "sem canal"', lerCanal('desligar')?.desligar === true && lerCanal('nenhum')?.desligar === true)
+check('lerCanal: desligar liga o "sem canal"', lerCanal('0')?.desligar === true && lerCanal('desligar')?.desligar === true && lerCanal('nenhum')?.desligar === true)
 check('ehIdDeCanal reconhece só ID de canal', ehIdDeCanal(CANAL) && !ehIdDeCanal(GRUPO))
 check('lerModo entende as palavras', lerModo('estático') === 'static' && lerModo('automático') === 'auto' && lerModo('talvez') === null)
 check('limpar descarta canal inválido e mantém o desligado', limpar({ channel: { jid: 'x@g.us' } }).channel === undefined && limpar({ channel: '' }).channel === '')
@@ -121,7 +121,7 @@ check('o dono liga o selo de canal', texto1(rodar(DONO, `/canallink ${CANAL} Meu
 const respostas = rodar(MEMBRO, '/menu')
 const cmdMenu = respostas.find((r) => r.automationId === 'menu')?.commands?.[0]
 check('a resposta do bot sai com o canal carimbado', cmdMenu?.payload?.channel?.jid === CANAL, JSON.stringify(cmdMenu?.payload?.channel))
-rodar(DONO, '/canallink desligar')
+rodar(DONO, '/canallink 0')
 check('desligado: sem carimbo', !rodar(MEMBRO, '/menu').find((r) => r.automationId === 'menu')?.commands?.[0]?.payload?.channel)
 
 // --- ID do canal -----------------------------------------------------------

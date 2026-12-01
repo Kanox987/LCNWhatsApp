@@ -1,6 +1,6 @@
 template menu-canal-link v1
   nome: Selo de canal nas respostas
-  descrição: Faz as respostas de texto do bot aparecerem como encaminhadas de um canal. Use o comando com o ID do canal (descubra com /idcanal), ou com "desligar".
+  descrição: Faz as respostas de texto do bot aparecerem como encaminhadas de um canal. Use o comando com o ID do canal (descubra com /idcanal), ou com 0 para desligar.
   categoria: configuracoes
 
 automação
@@ -22,7 +22,7 @@ automação
 configurável
   command: texto = "/canallink"
     rótulo: Comando
-    ajuda: Exemplo: /canallink 120363000000000000@newsletter Meu Canal. Para tirar: /canallink desligar.
+    ajuda: Exemplo: /canallink 120363000000000000@newsletter Meu Canal. Para tirar: /canallink 0.
   ondeVale: opção (chat, group_default, direct_default, other) = "chat"
     rótulo: Onde vale
     ajuda: chat = só a conversa onde o comando foi usado, group_default = todos os grupos, direct_default = todo o privado, other = outra conversa (escreva o número ou o id dela logo depois do comando).
