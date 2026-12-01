@@ -11,6 +11,7 @@ automação
   acessa: texto
   com link
   só link de mídia
+  precisa de um link: na mensagem
   quem: {{params.allowFrom}}
 
   chama {{params.conexao}}.baixar

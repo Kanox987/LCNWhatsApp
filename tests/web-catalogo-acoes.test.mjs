@@ -142,7 +142,10 @@ const catalogo = [...carregarCatalogo().values()]
 const usadas = new Set()
 for (const t of catalogo) for (const no of t.documentTemplate?.flow?.nodes || []) usadas.add(no.type)
 
-const semExemplo = [...ACOES_SUPORTADAS].filter((a) => !usadas.has(a))
+// `baixa` (serviço do config.json) foi trocada no catálogo pela conexão de download
+// (`chama garimpo.baixar`); a ação segue aceita por documentos antigos.
+const SEM_EXEMPLO_DE_PROPOSITO = new Set(['action.media.download'])
+const semExemplo = [...ACOES_SUPORTADAS].filter((a) => !usadas.has(a) && !SEM_EXEMPLO_DE_PROPOSITO.has(a))
 check('toda ação executável tem pelo menos um template que a usa', semExemplo.length === 0, semExemplo.join(', '))
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTODOS OS CASOS DO CATÁLOGO DE AÇÕES PASSARAM')
