@@ -22,6 +22,8 @@ test('curingas casam um pedaço; resultado.dados casa em qualquer profundidade',
   assert.equal(campoDoEvento(c, 'resultado.dados.itens.0.nome').caminho, 'resultado.dados.<campo>')
   assert.equal(campoDoEvento(c, 'sender.lists.vip').caminho, 'sender.lists.<nome>')
   assert.equal(campoDoEvento(c, 'quoted.channelId').caminho, 'quoted.channelId')
+  assert.equal(campoDoEvento(c, 'group.participants.0.id').caminho, 'group.participants.<n>.id')
+  assert.equal(campoDoEvento(c, 'group.action').caminho, 'group.action')
   assert.equal(campoDoEvento(c, 'inexistente.x'), null)
 })
 
@@ -55,8 +57,8 @@ test('hover em {{…}} dentro do texto de uma ação', () => {
 // nova lá sem explicação aqui é exatamente o buraco que esta lista fecha.
 test('os namespaces do contexto do motor estão todos no catálogo', () => {
   const fonte = readFileSync(new URL('../src/engine/server/evaluator.js', import.meta.url), 'utf8')
-  const bloco = fonte.slice(fonte.indexOf('quoted: montarCitacao(evento)') - 2500, fonte.indexOf('var: carregarVariaveis(db, evento)') + 60)
-  const namespaces = ['sender', 'chat', 'target', 'quoted', 'media', 'bot', 'now', 'var', 'argumentos']
+  const bloco = fonte.slice(fonte.indexOf('const contexto = {\n    // A chamada externa'), fonte.indexOf('var: carregarVariaveis(db, evento)') + 60)
+  const namespaces = ['group', 'sender', 'chat', 'target', 'quoted', 'media', 'bot', 'now', 'var', 'argumentos']
   for (const ns of namespaces) {
     assert.ok(new RegExp(`\\b${ns}\\b`).test(bloco), `${ns} sumiu do contexto do motor — atualize o catálogo`)
     assert.ok(referencia.campos.some((c) => c.caminho === ns || c.caminho.startsWith(`${ns}.`)), `${ns} sem entrada no catálogo`)

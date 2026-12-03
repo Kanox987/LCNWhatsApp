@@ -71,6 +71,15 @@ export const CAMPOS_DO_EVENTO = Object.freeze([
   f('now.greeting', 'texto', 'Bom dia, boa tarde ou boa noite, conforme a hora.', 'boa tarde'),
   f('now.iso', 'texto', 'O instante em formato ISO 8601.', '2026-11-30T14:05:00.000Z'),
 
+  // --- eventos de grupo (gatilho "quando alguém entra, sai, é promovido…") --
+  // Só existem quando a automação foi disparada por uma mudança no grupo; numa
+  // mensagem comum `group` é vazio e o marcador fica literal.
+  f('group.action', 'texto', 'O que aconteceu no grupo: add (entrou), remove (saiu), promote (promovido), demote (rebaixado) ou subject (mudou o nome).', 'add', true),
+  f('group.author', 'texto', 'Quem fez a mudança (o admin que adicionou, removeu, promoveu…). Quem entrou sozinho por link aparece aqui também.', '5522999999999@s.whatsapp.net', true),
+  f('group.participants.<n>.id', 'texto', 'O número (identificador) de quem foi afetado. A lista começa em 0: group.participants.0.id é o primeiro. Quando várias pessoas entram juntas, cada uma é um item.', '5522999999999@s.whatsapp.net', true),
+  f('group.subject', 'texto', 'O novo nome do grupo, quando a ação é mudar o nome.', 'Família', true),
+  f('group.description', 'texto', 'A nova descrição do grupo, quando ela mudou.', '', true),
+
   // --- variáveis e respostas ---------------------------------------------
   f('var.<escopo>.<nome>', 'qualquer', 'Uma variável sua. O escopo (chat, sender, member, target, global…) diz de quem ela é.', '{{var.sender.pontos}}', true),
   f('local.<nome>', 'qualquer', 'Uma variável local desta execução. Não persiste para a próxima mensagem.', '', true),
