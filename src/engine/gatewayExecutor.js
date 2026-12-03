@@ -11,6 +11,7 @@ import {
   montarCarrossel, montarMenuDeEscolha, opcoesDoCarrossel, podeVirarCarrossel, montarBotaoDePagina, VARIACOES_DE_PAGINA } from './carrossel.js'
 import { montarWastickersZip } from './wastickers.js'
 import * as groupInfo from './groupInfo.js'
+import * as midiaDosBotoes from './midiaDosBotoes.js'
 
 const TIMEOUT_ENVIO_MS = 15000
 const TIMEOUT_CONFIRMACAO_MS = 1500
@@ -382,6 +383,7 @@ async function executarResposta (client, comando) {
 async function executarBotoes (client, comando) {
   const p = comando.payload
   const botoes = (p.buttons || []).map((b) => ({ text: b.text, id: b.id || b.command || b.text }))
+  if (p.mediaToken) midiaDosBotoes.guardar(p.chatId, { token: p.mediaToken, mediaKind: p.mediaKind })
   const comoTexto = p.fallbackText || [
     p.text,
     p.footer ? `_${p.footer}_` : null,

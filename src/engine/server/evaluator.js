@@ -866,7 +866,16 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
           buttons,
           ...(no.config.footer ? { footer: interpolar(no.config.footer, contexto) } : {}),
           ...(no.config.fallbackText ? { fallbackText: interpolar(no.config.fallbackText, contexto) } : {}),
-          ...(referenciaDaPropria(evento) ? { replyTo: referenciaDaPropria(evento) } : {})
+          ...(referenciaDaPropria(evento) ? { replyTo: referenciaDaPropria(evento) } : {}),
+          // A mídia marcada (ou anexada) segue o toque no botão: o token viaja em
+          // campo próprio, nunca no texto.
+          ...(() => {
+            const citada = evento.message?.quotedMediaRef
+            const token = evento.message?.mediaRef || citada?.token
+            if (!token) return {}
+            const mediaKind = token === evento.message?.mediaRef ? evento.message?.mediaKind : citada?.mediaKind
+            return { mediaToken: token, ...(mediaKind ? { mediaKind } : {}) }
+          })()
         }
       })
       return 'success'

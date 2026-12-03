@@ -8,6 +8,7 @@ import * as mediaRefCache from './mediaRefCache.js'
 import * as lidMap from '../lidMap.js'
 import { nomeDe, registrarContato } from '../directory.js'
 import * as enviadas from '../enviadas.js'
+import * as midiaDosBotoes from './midiaDosBotoes.js'
 
 // participantAlt/remoteJidAlt têm prioridade sobre o LID cru — mesma
 // normalização já usada inline em connection.js, reaproveitada
@@ -521,7 +522,10 @@ export function construirEventoDeMensagem (event, { accountId, recebidoEmMs, bot
   if (respostaDeBotao) mensagem.buttonReply = respostaDeBotao
   const mencoes = construirMencoes(msg)
   if (mencoes) mensagem.mentions = mencoes
-  const quotedMediaRef = construirQuotedMediaRef(msg)
+  let quotedMediaRef = construirQuotedMediaRef(msg)
+  // Toque num botão não carrega a mídia a que a escolha se referia: devolve a
+  // que estava marcada quando os botões foram mandados.
+  if (!quotedMediaRef && respostaDeBotao) quotedMediaRef = midiaDosBotoes.buscar(chatId)
   if (quotedMediaRef) mensagem.quotedMediaRef = quotedMediaRef
 
   return {
