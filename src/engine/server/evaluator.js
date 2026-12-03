@@ -11,6 +11,7 @@ import { ehLinkDeMidia } from '../linkDeMidia.js'
 import { valoresDeAgora } from './momento.js'
 import { avisoDeDesligado, desligadoNaConversa, familiaDoDocumento } from './familias.js'
 import { ehDono, podeUsarComandoRestrito } from './owners.js'
+import { ID_GLOBAL } from './attributeScopes.js'
 import { adicionarNaLista, estaNaLista, listasDa, membrosDaLista, normalizarNomeDeLista, removerDaLista } from './listas.js'
 import { anotarUso, contarUsos, lerJanela, limparUsos } from './registroDeUsos.js'
 import { criarServicoDeEnquetes } from './enquetesService.js'
@@ -184,6 +185,25 @@ function passaAcessoDoGatilho (db, evento, config) {
   if (exigeAdmin && evento?.sender?.isAdmin !== true) return false
   if (lista && !estaNaLista(db, lista, quem)) return false
   return true
+}
+
+// O PRIVADO LIGADO OU DESLIGADO para o bot inteiro. Marca global `pv_desligado`:
+// preenchida = ninguém, exceto dono, usa comandos em conversa direta. O dono
+// continua passando (senão não haveria como religar de dentro do WhatsApp).
+export const CHAVE_PV_DESLIGADO = 'pv_desligado'
+
+function pvBloqueado (db, evento, trigger) {
+  if (evento?.chat?.kind !== 'direct') return false
+  if (trigger?.config?.requireOwner === true) return false
+  const linha = db.prepare(
+    'SELECT value_json FROM entity_attributes WHERE scope_kind = ? AND scope_id = ? AND key = ?'
+  ).get('global', ID_GLOBAL, CHAVE_PV_DESLIGADO)
+  if (!linha) return false
+  let valor
+  try { valor = JSON.parse(linha.value_json) } catch { return false }
+  if (valor === false || valor === null || valor === 0 || valor === '') return false
+  const souEuMesmo = evento?.sender?.authoredBySelf === true && evento?.sender?.authoredByBot !== true
+  return !podeUsarComandoRestrito(db, evento?.sender?.id, { souEuMesmo })
 }
 
 function grupoBloqueado (db, evento, trigger) {
@@ -2983,6 +3003,7 @@ export function avaliarEvento (db, evento, { interno = false } = {}) {
       // com o que importa. E o dono pediu que o bot não ficasse lendo conversa
       // de grupo onde ninguém o chamou.
       if (trigger && grupoBloqueado(db, evento, trigger)) continue
+      if (trigger && pvBloqueado(db, evento, trigger)) continue
       // O atendimento humano cala TUDO nesta conversa, menos o comando do dono
       // que o encerra. Fica depois do portão do grupo de propósito: são duas
       // perguntas diferentes, e misturá-las faria uma esconder a outra no log.
