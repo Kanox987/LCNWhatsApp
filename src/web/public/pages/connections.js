@@ -190,6 +190,11 @@ function editorDeFuncao (funcao, { endereco, aoRemover }) {
   const campoDaLista = el('input', { type: 'text', value: funcao?.resposta?.campo || '', placeholder: 'achados' })
   const erroDaLista = el('input', { type: 'text', value: funcao?.resposta?.campoDoErro || '', placeholder: 'detail' })
   const campoDoMime = el('input', { type: 'text', value: funcao?.resposta?.campoDoMime || '', placeholder: 'mime' })
+  // FIGURINHA COM SOM: onde a resposta traz o áudio que toca na figurinha.
+  const campoDoSom = el('input', { type: 'text', value: funcao?.resposta?.campoDoSom || '', placeholder: 'audio_base64' })
+  const campoDoMimeDoSom = el('input', { type: 'text', value: funcao?.resposta?.campoDoMimeDoSom || '', placeholder: 'audio_mime' })
+  const campoDosSegundos = el('input', { type: 'text', value: funcao?.resposta?.campoDosSegundos || '', placeholder: 'segundos' })
+  const campoDaOnda = el('input', { type: 'text', value: funcao?.resposta?.campoDaOnda || '', placeholder: 'onda_base64' })
   const tipoDeEnvio = el('select', {}, TIPOS_DE_ENVIO.map(([v, rotulo]) => el('option', { value: v, selected: (funcao?.resposta?.tipo || '') === v, text: rotulo })))
   const linhaDaLista = el('input', { type: 'text', value: funcao?.resposta?.linha || '', placeholder: '{{n}}. {{titulo}} — {{autor}}' })
   const cabecalhoDaLista = el('input', { type: 'text', value: funcao?.resposta?.cabecalho || '', placeholder: 'Achei isto:' })
@@ -274,6 +279,13 @@ function editorDeFuncao (funcao, { endereco, aoRemover }) {
     el('div', { className: 'form-grid' }, [
       field('Como enviar', tipoDeEnvio, 'Figurinha não é foto com outro nome: é outro tipo de envio, sem legenda.'),
       field('Campo do erro', erroDoArquivo, 'Opcional: a frase que o serviço escreve para quem usou o comando.')
+    ]),
+    el('p', { className: 'muted compact', text: 'Figurinha com som: preencha só se o serviço devolve, junto da figurinha, o áudio que toca nela.' }),
+    el('div', { className: 'form-grid' }, [
+      field('Campo do som', campoDoSom, 'Onde vem o áudio em base64. Vazio = figurinha sem som.'),
+      field('Campo do tipo do som', campoDoMimeDoSom, 'Opcional: de onde sai o mime do áudio.'),
+      field('Campo da duração', campoDosSegundos, 'Opcional: segundos do áudio.'),
+      field('Campo da onda', campoDaOnda, 'Opcional: as 64 amplitudes que o WhatsApp desenha, em base64.')
     ])
   ])
 
@@ -414,6 +426,14 @@ function editorDeFuncao (funcao, { endereco, aoRemover }) {
         campo: campoDoArquivo.value.trim(),
         campoDoMime: campoDoMime.value.trim() || null,
         tipo: tipoDeEnvio.value || null,
+        ...(campoDoSom.value.trim()
+          ? {
+              campoDoSom: campoDoSom.value.trim(),
+              campoDoMimeDoSom: campoDoMimeDoSom.value.trim() || null,
+              campoDosSegundos: campoDosSegundos.value.trim() || null,
+              campoDaOnda: campoDaOnda.value.trim() || null
+            }
+          : {}),
         campoDoErro: erroDoArquivo.value.trim() || null
       }
     } else if (forma.value === 'carrossel') {

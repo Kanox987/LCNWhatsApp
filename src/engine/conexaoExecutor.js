@@ -470,9 +470,26 @@ export function criarExecutorDeConexao ({
       const tipo = funcao.resposta.tipo
         ? TIPOS_DE_ENVIO[funcao.resposta.tipo]
         : tipoPeloMime(String(mime))
+      const item = Object.assign(recebida, { nome: nomeParaMime(String(mime)), mime: String(mime), tipo })
+      // Figurinha com som: o áudio vem na mesma resposta e viaja junto, preso
+      // à figurinha. Quem envia decide como; aqui só se reúne o que chegou.
+      if (funcao.resposta.campoDoSom) {
+        const audio = porCaminho(primeira, funcao.resposta.campoDoSom)
+        if (typeof audio === 'string' && audio) {
+          const som = await cpu(() => lote.adicionar(lerBase64DeMidia(audio, { limiteBytes, orcamento })))
+          const segundos = Number(funcao.resposta.campoDosSegundos ? porCaminho(primeira, funcao.resposta.campoDosSegundos) : NaN)
+          const onda = funcao.resposta.campoDaOnda ? porCaminho(primeira, funcao.resposta.campoDaOnda) : null
+          item.som = Object.assign(som, {
+            tipo: 'audio',
+            mime: String((funcao.resposta.campoDoMimeDoSom ? porCaminho(primeira, funcao.resposta.campoDoMimeDoSom) : null) || 'audio/ogg; codecs=opus'),
+            segundos: Number.isFinite(segundos) && segundos > 0 ? Math.ceil(segundos) : 1,
+            onda: typeof onda === 'string' && onda ? Buffer.from(onda, 'base64') : null
+          })
+        }
+      }
       return {
         forma: 'mídia',
-        midias: [Object.assign(recebida, { nome: nomeParaMime(String(mime)), mime: String(mime), tipo })],
+        midias: [item],
         foraPorTamanho: 0,
         descricao: null
       }

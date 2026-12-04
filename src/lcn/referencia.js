@@ -177,6 +177,21 @@ export const TRECHOS = Object.freeze([
     ].join('\n')
   },
   {
+    chave: 'figurinha-com-som',
+    rotulo: 'Figurinha animada que toca um som',
+    quando: 'Vídeo ou GIF com som vira figurinha que toca o próprio som. Para usar outro som, a foto vai com o comando e o áudio é o que ela responde: "a mídia" é a anexada e "a mídia citada" é o áudio.',
+    onde: 'corpo',
+    texto: [
+      'chama imagem.figurinha_com_som',
+      '  com',
+      '    arquivo: a mídia',
+      '    audio: a mídia citada',
+      '    pacote: "Meu pacote"',
+      '  avisa: "🔊 Montando a figurinha com som…"',
+      '  erro: "Não consegui fazer a figurinha com som: {{erro}}"'
+    ].join('\n')
+  },
+  {
     chave: 'duas-fotos',
     rotulo: 'Chamar um serviço com duas fotos',
     quando: 'Quando a função recebe duas: a respondida é o assunto, a anexada é o acessório.',

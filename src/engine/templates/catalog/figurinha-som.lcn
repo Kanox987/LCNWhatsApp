@@ -1,0 +1,78 @@
+template figurinha-som v1
+  nome: Figurinha com som
+  descrição: Faz a figurinha animada que TOCA um áudio quando é aberta. Vale vídeo ou GIF com som (o próprio som vira o da figurinha), ou uma foto/vídeo respondendo um áudio — manda a mídia com o comando na legenda, respondendo o áudio. Até 20 segundos. Quem converte é o serviço de imagem declarado na aba Conexões.
+  categoria: utilitarios
+
+automação
+  nome: Figurinha com som
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Figurinha animada que toca um som
+  pool: {{params.poolId}}
+  acessa: texto, foto, vídeo, áudio
+  casa: exato ou com argumentos
+  quem: {{params.allowFrom}}
+  acesso: {{params.acesso}}
+  precisa de uma mídia: na mensagem ou na citada
+  sem ela: "{{params.semMidiaText}}"
+
+  chama {{params.conexao}}.figurinha_com_som
+    com
+      arquivo: a mídia
+      audio: a mídia citada
+      pacote: {{params.pacote}}
+      autor: {{params.autor}}
+      modo: {{params.modo}}
+      duracao_max: {{params.duracaoMax}}
+      limite_bytes: {{params.pesoMaximoBytes}}
+    avisa: "{{params.ackText}}"
+    erro: "{{params.errorText}}"
+
+configurável
+  command: texto = "/figaudio"
+    rótulo: Comando
+    ajuda: Mande um vídeo ou GIF COM SOM com o comando na legenda, ou responda um vídeo com ele. Para usar uma foto com outro som, mande a foto com o comando na legenda RESPONDENDO o áudio.
+  conexao: texto = "imagem"
+    rótulo: Serviço que converte
+    ajuda: O identificador da conexão, como está na aba Conexões. Precisa ter a função figurinha_com_som.
+  pacote: texto = "LCN Figurinhas"
+    rótulo: Nome do pacote
+    ajuda: Aparece quando alguém abre a figurinha e vê de onde ela veio.
+  autor: texto = "LCN"
+    rótulo: Autor do pacote
+    ajuda: Aparece junto do nome do pacote.
+  modo: opção (transparente, quadrado, esticar) = "transparente"
+    rótulo: Como encaixar no quadrado
+    ajuda: transparente mantém a imagem inteira e deixa a sobra transparente. quadrado preenche e corta o excesso pelo centro. esticar deforma para caber.
+  duracaoMax: número = 10
+    rótulo: Duração máxima (segundos)
+    ajuda: Até 20. Mais longo fica mais pesado, e o WhatsApp recusa figurinha acima de cerca de 1 MB.
+  pesoMaximoBytes: número = 1048576
+    rótulo: Peso máximo da figurinha (bytes)
+    ajuda: 1048576 é 1 MB. O serviço desce a qualidade até caber.
+  allowFrom: opção (external, any) = "any"
+    rótulo: Aceitar mensagens do próprio número do bot
+    ajuda: any responde também às SUAS próprias mensagens, do número onde o bot roda.
+  semMidiaText: texto = "Manda um vídeo ou GIF com som junto com o comando, ou uma foto respondendo um áudio."
+    rótulo: Aviso quando não vier mídia
+    ajuda: Resposta quando o comando chega sem nada para converter.
+  ackText: texto = "🔊 Montando a figurinha com som…"
+    rótulo: Aviso ao começar
+    ajuda: Leva alguns segundos.
+  errorText: texto = "Não consegui fazer a figurinha com som: {{erro}}"
+    rótulo: Se falhar
+    ajuda: Escreva {{erro}} onde quiser que apareça o motivo.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que vai executar este comando.
+  acesso: texto = "todos"
+    rótulo: Permissão de uso do comando
+    ajuda: todos, dono, admins (administradores do grupo) ou lista <nome>. O dono sempre pode.
+
+avisa exige
+  Exige o serviço de imagem na aba Conexões com a função "figurinha_com_som".
+
+avisa nota
+  O formato da figurinha com som é recente e não documentado pelo WhatsApp. Se o servidor recusar, a figurinha sai sem o som e o bot avisa.
+
+# nós: gatilho-comando, figurinha-com-som

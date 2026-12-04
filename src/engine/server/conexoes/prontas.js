@@ -127,6 +127,38 @@ const FUNCOES_DE_IMAGEM = Object.freeze([
     resposta: arquivoDeVolta('figurinha')
   },
   {
+    nome: 'figurinha_com_som',
+    descricao: 'Figurinha animada que toca um som quando aberta. Vem de um vídeo ou GIF com áudio, ou de uma foto/vídeo mais um áudio enviado junto. Até 20 segundos.',
+    metodo: 'POST',
+    caminho: '/figurinha/som',
+    esperaSegundos: 120,
+    entradas: [
+      { nome: 'arquivo', tipo: 'mídia', obrigatoria: true },
+      // O som, quando não é o do próprio vídeo.
+      { nome: 'audio', tipo: 'mídia', obrigatoria: false },
+      { nome: 'pacote', tipo: 'texto', obrigatoria: false },
+      { nome: 'autor', tipo: 'texto', obrigatoria: false },
+      { nome: 'tamanho', tipo: 'número', obrigatoria: false },
+      { nome: 'modo', tipo: 'opção', opcoes: ['transparente', 'quadrado', 'esticar'], obrigatoria: false },
+      { nome: 'fundo', tipo: 'texto', obrigatoria: false },
+      { nome: 'duracao_max', tipo: 'número', obrigatoria: false },
+      { nome: 'inicio', tipo: 'número', obrigatoria: false },
+      { nome: 'fps', tipo: 'número', obrigatoria: false },
+      { nome: 'ajustar', tipo: 'opção', opcoes: ['sim', 'nao'], obrigatoria: false },
+      { nome: 'qualidade', tipo: 'número', obrigatoria: false },
+      { nome: 'limite_bytes', tipo: 'número', obrigatoria: false },
+      { nome: 'emojis', tipo: 'texto', obrigatoria: false },
+      RESPOSTA_JSON
+    ],
+    resposta: {
+      ...arquivoDeVolta('figurinha'),
+      campoDoSom: 'audio_base64',
+      campoDoMimeDoSom: 'audio_mime',
+      campoDosSegundos: 'segundos',
+      campoDaOnda: 'onda_base64'
+    }
+  },
+  {
     nome: 'figurinha_de_frase',
     descricao: 'Transforma uma frase em figurinha. Não recebe arquivo. Letreiro que desliza, letras que acendem uma a uma, temas de cor prontos; com fundo ou letra "arco-iris" a frase sai animada.',
     metodo: 'POST',

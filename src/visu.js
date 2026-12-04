@@ -28,7 +28,9 @@ export function desembrulhar (message) {
     const proximo =
       atual.ephemeralMessage?.message ||
       atual.deviceSentMessage?.message ||
-      atual.documentWithCaptionMessage?.message
+      atual.documentWithCaptionMessage?.message ||
+      // Figurinha com som chega embrulhada: o embrulho abre na figurinha comum.
+      atual.audioStickerMessage?.message
     if (!proximo) break
     atual = proximo
   }

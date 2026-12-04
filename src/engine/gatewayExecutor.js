@@ -6,6 +6,7 @@ import { criarFilasDeRecursos, comContextoDeComando, filasDoComando, prioridadeD
 import { sinalDoEvento, cancelarTrabalhoExterno } from './cancelamento.js'
 import { registrarFonteDeRecursos } from '../state.js'
 import { montarFilho, montarPai, podeVirarAlbum } from './album.js'
+import { montarFigurinhaComSom } from './figurinhaComSom.js'
 import {
   ESTILOS_DE_CARROSSEL, FORMAS_DE_ESCOLHA, montarBotoesDeEscolha, montarCard,
   montarCarrossel, montarMenuDeEscolha, opcoesDoCarrossel, podeVirarCarrossel, montarBotaoDePagina, VARIACOES_DE_PAGINA } from './carrossel.js'
@@ -908,6 +909,18 @@ function referenciaDoAcervo (registro, { acervo, limiteBytes, orcamento }) {
   return midia
 }
 
+async function enviarFigurinhaComSom (client, chatId, m, opcoesCitacao) {
+  const { figurinha, webp } = await usarMidia(m, async (buffer) => ({
+    webp: buffer,
+    figurinha: await subirMidia(client, buffer, { type: 'sticker', mimetype: m.mime })
+  }))
+  const audio = await usarMidia(m.som, async (buffer) => subirMidia(client, buffer, { type: 'audio', mimetype: m.som.mime }))
+  const proto = montarFigurinhaComSom({
+    figurinha, audio, webp, mimeDoAudio: m.som.mime, segundos: m.som.segundos, onda: m.som.onda
+  })
+  return enviarERegistrar(client, chatId, proto, opcoesCitacao)
+}
+
 async function enviarEmSequencia (client, chatId, midias, legenda, opcoesCitacao, comandoId) {
   // A legenda vai na PRIMEIRA mídia que aceita legenda — e, se nenhuma aceita,
   // numa mensagem de texto depois.
@@ -919,6 +932,28 @@ async function enviarEmSequencia (client, chatId, midias, legenda, opcoesCitacao
   const comLegenda = legenda ? midias.findIndex((m) => !SEM_LEGENDA.has(m.tipo)) : -1
 
   for (const [i, m] of midias.entries()) {
+    if (m.som) {
+      // Figurinha com som: se o servidor recusar o formato, a figurinha sai
+      // sem o som — e a pessoa fica sabendo, em vez de achar que o comando falhou.
+      const citacao = i === 0 ? opcoesCitacao : undefined
+      try {
+        await comTimeout(
+          () => enviarFigurinhaComSom(client, chatId, m, citacao),
+          TIMEOUT_ENVIO_MS * 4,
+          `timeout ao enviar a figurinha com som do comando ${comandoId}`
+        )
+        console.log(`[engine] figurinha com som ${comandoId}: enviada`)
+        continue
+      } catch (erro) {
+        if (erro?.code === 'LCN_SEM_VAGA') throw erro
+        console.warn(`[engine] Figurinha com som não foi aceita (${mensagemDoErro(erro)}) — enviando sem o som.`)
+        await comTimeout(
+          () => enviarERegistrar(client, chatId, { type: 'text', text: '⚠️ Não consegui enviar o som da figurinha; vai sem áudio.' }),
+          TIMEOUT_ENVIO_MS,
+          `timeout ao avisar sobre o som do comando ${comandoId}`
+        )
+      }
+    }
     await comTimeout(
       () => usarMidia(m, async (buffer) => {
         const conteudo = { type: m.tipo, media: buffer, mimetype: m.mime }

@@ -275,6 +275,18 @@ function validarRespostaPorForma (resposta, onde) {
       campo: exigirTexto(resposta.campo, `${onde} — o campo que traz o arquivo`),
       campoDoMime: resposta.campoDoMime ? String(resposta.campoDoMime) : null,
       tipo,
+      // FIGURINHA COM SOM. Quando o serviço devolve, junto da figurinha, o áudio
+      // que toca nela, estes campos dizem onde estão: o áudio em base64, o mime,
+      // a duração e a onda (64 bytes) que o WhatsApp desenha. Sem `campoDoSom`
+      // a resposta é um arquivo só, como sempre foi.
+      ...(resposta.campoDoSom
+        ? {
+            campoDoSom: String(resposta.campoDoSom),
+            campoDoMimeDoSom: resposta.campoDoMimeDoSom ? String(resposta.campoDoMimeDoSom) : null,
+            campoDosSegundos: resposta.campoDosSegundos ? String(resposta.campoDosSegundos) : null,
+            campoDaOnda: resposta.campoDaOnda ? String(resposta.campoDaOnda) : null
+          }
+        : {}),
       campoDoErro: resposta.campoDoErro ? String(resposta.campoDoErro) : null
     }
   }
