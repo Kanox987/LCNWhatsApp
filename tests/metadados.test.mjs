@@ -124,9 +124,12 @@ check('nasce respondendo ao próprio número', template.parameters.find((p) => p
 // caso guarda a fronteira pelo lado de fora: as palavras que nunca podem
 // aparecer num texto que vai para a conversa.
 const proibidas = ['mediaKey', 'directPath', 'fileEncSha256', 'mediaRef', 'quotedMediaRef']
+// O trecho vai só até o próximo `case 'action.`: as ações seguintes (botões
+// com mídia, por exemplo) carregam o token em campo próprio, e não são esta.
+const inicioDaAcao = avaliador.indexOf("case 'action.whatsapp.metadata'")
 const trechoDaAcao = avaliador.slice(
-  avaliador.indexOf("case 'action.whatsapp.metadata'"),
-  avaliador.indexOf("case 'action.acervo.save'")
+  inicioDaAcao,
+  avaliador.indexOf("case 'action.", inicioDaAcao + 1)
 )
 for (const palavra of proibidas) {
   // A ação escreve `contexto.message`, `contexto.quoted`, `contexto.media` e
