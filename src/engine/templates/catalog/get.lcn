@@ -1,6 +1,6 @@
-template get v1
+template get v2
   nome: Ver o texto bruto de uma mensagem
-  descrição: Marque (responda) uma mensagem com este comando e o bot devolve o conteúdo bruto dela: o texto como o WhatsApp entregou e os metadados (tipo, quem mandou, de onde foi encaminhada, canal, citações). Não aparece no menu. Só o dono usa. Dados de acesso à mídia (chaves e endereços de download) nunca são mostrados.
+  descrição: Marque (responda) uma mensagem com este comando e o bot devolve o conteúdo bruto dela: a mídia resumida (tipo, tamanho, id), o que dá para tocar (botões e listas) e o texto como o WhatsApp entregou, com os metadados (tipo, quem mandou, de onde foi encaminhada, canal, citações). Com "salvar" depois do comando, guarda a mídia marcada no Acervo e diz o id. Não aparece no menu. Só o dono usa. Dados de acesso à mídia (chaves e endereços de download) nunca são mostrados.
   categoria: utilitarios
 
 automação
@@ -12,9 +12,20 @@ automação
   casa: exato ou com argumentos
   quem: qualquer um
   só dono
+  ativa o grupo: não
 
   se evento quoted.raw contém ""
-    responde "{{params.cabecalho}}{{quoted.raw}}"
+    se evento message.args == "salvar"
+      guarda no acervo
+        pasta: "{{params.pasta}}"
+        confirma: "{{params.salvoText}}"
+        sem arquivo: "{{params.semArquivoText}}"
+    senão
+      se evento quoted.media contém ""
+        responde "Mídia:\n{{quoted.media}}"
+      se evento quoted.buttons contém ""
+        responde "O que dá para tocar:\n{{quoted.buttons}}"
+      responde "{{params.cabecalho}}{{quoted.raw}}"
   senão
     responde "{{params.semCitacaoText}}"
 
@@ -28,8 +39,17 @@ configurável
   semCitacaoText: texto = "Marque (responda) uma mensagem com este comando para ver o conteúdo bruto dela."
     rótulo: Quando não marcar nada
     ajuda: Resposta quando o comando vem sem marcar mensagem.
+  pasta: texto = "get"
+    rótulo: Pasta do Acervo
+    ajuda: Onde "/get salvar" guarda a mídia marcada.
+  salvoText: texto = "Mídia guardada no Acervo.\ncaminho: {{caminho}}\nid: {{id}}"
+    rótulo: Quando guardar
+    ajuda: Resposta de "/get salvar". Aceita {{caminho}}, {{id}} e {{nome}}.
+  semArquivoText: texto = "A mensagem marcada não tem mídia que dê para guardar."
+    rótulo: Quando não houver arquivo
+    ajuda: Visualização única e a imagem de um menu com botões não podem ser guardadas.
   poolId: texto
     rótulo: Pool que responde
     ajuda: Identificador do pool de números que executa este comando.
 
-# nós: gatilho-comando, condicao, responder
+# nós: gatilho-comando, condicao, comparar, responder, salvar-no-acervo

@@ -9,6 +9,9 @@ import * as lidMap from '../lidMap.js'
 import { nomeDe, registrarContato } from '../directory.js'
 import * as enviadas from '../enviadas.js'
 import * as midiaDosBotoes from './midiaDosBotoes.js'
+import { brutoDaCitacao, corpoDaMensagem, botoesDaMensagem, midiaDaMensagem } from './mensagemMarcada.js'
+
+export { brutoDaCitacao }
 
 // participantAlt/remoteJidAlt têm prioridade sobre o LID cru — mesma
 // normalização já usada inline em connection.js, reaproveitada
@@ -262,47 +265,6 @@ function guardarCanalDaMensagem (id, canal) {
 export function _canalGuardado (id) { return canalPorMensagem.get(id) }
 export function _guardarCanalParaTeste (id, canal) { guardarCanalDaMensagem(id, canal) }
 
-// O conteúdo BRUTO de uma mensagem, para o comando que mostra tudo o que ela
-// trouxe (texto e metadados). Campos que dão acesso à mídia (chaves, caminhos,
-// hashes, miniatura) NÃO saem daqui: o motor nunca recebe o segredo da mídia.
-const CAMPOS_SECRETOS = new Set(['mediaKey', 'directPath', 'url', 'fileEncSha256', 'fileSha256', 'jpegThumbnail', 'thumbnailDirectPath', 'thumbnailSha256', 'thumbnailEncSha256', 'streamingSidecar', 'mediaKeyTimestamp', 'staticUrl', 'handle'])
-function limparParaMostrar (valor, fundo = 0) {
-  if (valor == null || typeof valor === 'boolean' || typeof valor === 'number') return valor
-  if (typeof valor === 'bigint') return String(valor)
-  if (typeof valor === 'string') return valor.length > 3000 ? `${valor.slice(0, 3000)}… (cortado, ${valor.length} caracteres)` : valor
-  if (valor instanceof Uint8Array) return `<${valor.length} bytes>`
-  if (fundo > 8) return '<fundo demais>'
-  if (Array.isArray(valor)) return valor.slice(0, 50).map((v) => limparParaMostrar(v, fundo + 1))
-  if (typeof valor === 'object') {
-    // Número de 64 bits do protobuf ({ low, high, unsigned }).
-    if (typeof valor.low === 'number' && typeof valor.high === 'number') {
-      try { return String(typeof valor.toString === 'function' && valor.toString !== Object.prototype.toString ? valor.toString() : valor.low) } catch { return valor.low }
-    }
-    const saida = {}
-    for (const [k, v] of Object.entries(valor)) {
-      if (CAMPOS_SECRETOS.has(k)) continue
-      saida[k] = limparParaMostrar(v, fundo + 1)
-    }
-    return saida
-  }
-  return String(valor)
-}
-const LIMITE_BRUTO = 12000
-export function brutoDaCitacao (contextInfo, canalGuardado) {
-  try {
-    const { quotedMessage, ...infoDaResposta } = contextInfo || {}
-    const objeto = {
-      mensagemMarcada: limparParaMostrar(quotedMessage),
-      metadadosDaMarcacao: limparParaMostrar(infoDaResposta),
-      ...(canalGuardado ? { canalGuardadoQuandoChegou: canalGuardado } : {})
-    }
-    const texto = JSON.stringify(objeto, null, 2)
-    return texto.length > LIMITE_BRUTO ? `${texto.slice(0, LIMITE_BRUTO)}\n… (cortado, ${texto.length} caracteres)` : texto
-  } catch {
-    return undefined
-  }
-}
-
 function construirQuotedRef (msg) {
   if (!msg) return undefined
   for (const [chave, node] of Object.entries(msg)) {
@@ -313,7 +275,9 @@ function construirQuotedRef (msg) {
       // em quotedMediaRef). São coisas diferentes: texto de uma mensagem que o
       // bot já recebeu não é segredo, e sem ele um comando como "/dow" marcando
       // uma mensagem com link não tem de onde tirar o link.
-      const textoCitado = extrairTexto(desembrulhar(contextInfo.quotedMessage) || contextInfo.quotedMessage)
+      // Mensagem com botões, lista ou enquete não tem "texto": vale o que ela mostra.
+      const textoCitado = extrairTexto(desembrulhar(contextInfo.quotedMessage) || contextInfo.quotedMessage) || corpoDaMensagem(contextInfo.quotedMessage)
+      const botoes = botoesDaMensagem(contextInfo.quotedMessage)
       return {
         provider: 'zapo',
         remoteJid: undefined,
@@ -329,6 +293,8 @@ function construirQuotedRef (msg) {
           return canal ? { channel: canal } : {}
         })(),
         raw: brutoDaCitacao(contextInfo, canalPorMensagem.get(contextInfo.stanzaId)),
+        ...(botoes ? { buttons: botoes } : {}),
+        ...midiaDaMensagem(contextInfo.quotedMessage, contextInfo.stanzaId),
         forms: Object.keys(desembrulhar(contextInfo.quotedMessage) || contextInfo.quotedMessage || {}).slice(0, 6)
       }
     }

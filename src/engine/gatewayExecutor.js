@@ -1542,10 +1542,14 @@ async function executarSobrescreverNoAcervo (client, comando, deps) {
   const payload = comando.payload
   const avisar = criarAvisador(client, comando, { chatId: payload.chatId, replyTo: payload.replyTo, errorText: payload.errorText })
 
-  const registro = (payload.fileId ? acervo.obter(payload.fileId) : null) ||
+  // "cria se faltar" vale para texto num caminho: aí o arquivo pode não existir,
+  // e a busca é a exata de `gravarNoCaminho`.
+  const criando = Boolean(payload.criar && payload.caminho && !payload.fileId && typeof payload.text === 'string')
+
+  const registro = criando ? null : (payload.fileId ? acervo.obter(payload.fileId) : null) ||
                    (payload.caminho ? (acervo.porCaminho(payload.caminho) || (/^[0-9a-f]{24}$/i.test(payload.caminho) ? acervo.obter(payload.caminho) : null)) : null)
 
-  if (!registro) {
+  if (!registro && !criando) {
     if (payload.notFoundText) {
       try {
         await comTimeout(
@@ -1595,7 +1599,7 @@ async function executarSobrescreverNoAcervo (client, comando, deps) {
 
   let atualizado
   try {
-    atualizado = acervo.reescrever(registro.id, buffer)
+    atualizado = criando ? acervo.gravarNoCaminho(payload.caminho, buffer) : acervo.reescrever(registro.id, buffer)
   } catch (erro) {
     if (erro?.code === 'LCN_SEM_VAGA') throw erro
     await avisar(erro?.message || 'não consegui sobrescrever o arquivo')

@@ -8,7 +8,10 @@ import { ErroHttp } from './transport.js'
 import { interpolar, resolverCaminho } from './interpolate.js'
 import { calcular, ErroDeCalculo } from './aritmetica.js'
 import { ehLinkDeMidia } from '../linkDeMidia.js'
+import { linkDosBotoes } from '../mensagemMarcada.js'
 import { valoresDeAgora } from './momento.js'
+import { valorDeConfig } from './configLocal.js'
+import { comPrefixo, palavrasDoGatilho, prefixoDe, PREFIXO_PADRAO } from './prefixo.js'
 import { avisoDeDesligado, desligadoNaConversa, familiaDoDocumento } from './familias.js'
 import { ehDono, podeUsarComandoRestrito } from './owners.js'
 import { ID_GLOBAL } from './attributeScopes.js'
@@ -229,6 +232,7 @@ function grupoBloqueado (db, evento, trigger) {
 function autorizarGrupoPeloDono (db, evento, trigger, documento) {
   if (evento?.chat?.kind !== 'group') return false
   if (trigger?.config?.requireOwner !== true) return false
+  if (trigger.config.activatesGroup === false) return false
   if (conversaMarcada(db, evento.chat, CHAVE_GRUPO_ATIVO)) return false
   // O comando que MEXE no próprio portão (/ativar, /desativar) decide sozinho:
   // autorizar por cima faria o /desativar desligar e religar na mesma resposta.
@@ -346,7 +350,7 @@ function soDigitos (jid) {
 // O link sai pronto porque é o que um "/dow" marcando uma mensagem precisa.
 function montarCitacao (evento) {
   const ref = evento?.message?.quotedRef
-  if (!ref?.participant && !ref?.text && !ref?.channel && !ref?.raw) return {}
+  if (!ref?.id && !ref?.participant && !ref?.text && !ref?.channel && !ref?.raw) return {}
   const citacao = {}
   if (ref.channel?.jid) {
     citacao.channelId = ref.channel.jid
@@ -356,15 +360,18 @@ function montarCitacao (evento) {
   // achei canal" dizer o que chegou em vez de só negar.
   if (Array.isArray(ref.forms) && ref.forms.length) citacao.forms = ref.forms.join(', ')
   if (typeof ref.raw === 'string' && ref.raw) citacao.raw = ref.raw
+  for (const campo of ['id', 'buttons', 'media', 'mediaKind', 'mimetype', 'size']) {
+    if (typeof ref[campo] === 'string' && ref[campo]) citacao[campo] = ref[campo]
+  }
   if (ref.participant) {
     citacao.sender = ref.participant
     citacao.number = soDigitos(ref.participant)
   }
   if (typeof ref.text === 'string' && ref.text) {
     citacao.text = ref.text
-    const link = primeiroLink(ref.text)
-    if (link) citacao.link = link
   }
+  const link = primeiroLink(citacao.text || '') || linkDosBotoes(citacao.buttons)
+  if (link) citacao.link = link
   return citacao
 }
 
@@ -592,18 +599,16 @@ function barreiraDeGatilhoAutomatico (evento) {
 //
 // A ordem importa: o comando principal é tentado ANTES dos atalhos. Se alguém
 // declarar um atalho igual ao próprio comando, o principal ganha e nada muda.
-function comandoQueCasou (texto, config) {
+function comandoQueCasou (texto, config, prefixo = PREFIXO_PADRAO) {
   if (typeof texto !== 'string') return null
-  const atalhos = Array.isArray(config?.aliases) ? config.aliases : []
-  for (const palavra of [config?.command, ...atalhos]) {
-    if (typeof palavra !== 'string' || !palavra) continue
+  for (const palavra of palavrasDoGatilho(config, prefixo)) {
     if (casaUmaPalavra(texto, palavra, config?.match)) return palavra
   }
   return null
 }
 
-function textoCasaComando (texto, config) {
-  return comandoQueCasou(texto, config) !== null
+function textoCasaComando (texto, config, prefixo) {
+  return comandoQueCasou(texto, config, prefixo) !== null
 }
 
 function casaUmaPalavra (texto, comando, match) {
@@ -642,6 +647,18 @@ function dividirArgumentos (texto, declarado) {
   const bruto = typeof texto === 'string' ? texto.trim() : ''
   const nomes = declarado.names
   if (!bruto) return {}
+  // Por espaço, o resto fica exatamente como a pessoa escreveu (com as quebras
+  // de linha): só as primeiras palavras são recortadas.
+  if (declarado.separator === ' ') {
+    const saida = {}
+    let resto = bruto
+    for (let i = 0; i < nomes.length && resto; i++) {
+      const corte = i === nomes.length - 1 ? null : resto.match(/\s+/)
+      saida[nomes[i]] = corte ? resto.slice(0, corte.index) : resto
+      resto = corte ? resto.slice(corte.index + corte[0].length) : ''
+    }
+    return saida
+  }
   const pedacos = bruto.split(declarado.separator)
   const partes = pedacos.length > nomes.length
     // A última leva o resto, com o separador de volta no meio.
@@ -875,7 +892,8 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
     case 'action.whatsapp.buttons': {
       const texto = interpolar(no.config.text || '', contexto)
       const buttons = (no.config.buttons || []).map((b) => ({
-        id: interpolar(b.command || b.id || b.text || '', contexto),
+        // O toque volta como texto digitado, então precisa do prefixo daqui.
+        id: comPrefixo(interpolar(b.command || b.id || b.text || '', contexto), contexto.bot?.prefixo),
         text: interpolar(b.text || '', contexto)
       }))
       comandos.push({
@@ -914,7 +932,7 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
         ...(c.body ? { body: interpolar(c.body, contexto) } : {}),
         ...(c.footer ? { footer: interpolar(c.footer, contexto) } : {}),
         ...(c.buttonText ? { buttonText: interpolar(c.buttonText, contexto) } : {}),
-        ...(c.buttonCommand ? { buttonCommand: interpolar(c.buttonCommand, contexto) } : {}),
+        ...(c.buttonCommand ? { buttonCommand: comPrefixo(interpolar(c.buttonCommand, contexto), contexto.bot?.prefixo) } : {}),
         ...(c.buttonUrl ? { buttonUrl: interpolar(c.buttonUrl, contexto) } : {})
       }))
       comandos.push({
@@ -925,7 +943,7 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
           ...(no.config.folder ? { folder: interpolar(no.config.folder, contexto) } : {}),
           ...(cards.length ? { cards } : {}),
           ...(no.config.buttonText ? { buttonText: interpolar(no.config.buttonText, contexto) } : {}),
-          ...(no.config.buttonCommand ? { buttonCommand: interpolar(no.config.buttonCommand, contexto) } : {}),
+          ...(no.config.buttonCommand ? { buttonCommand: comPrefixo(interpolar(no.config.buttonCommand, contexto), contexto.bot?.prefixo) } : {}),
           ...(no.config.footer ? { footer: interpolar(no.config.footer, contexto) } : {}),
           ...(no.config.estilo ? { estilo: no.config.estilo } : {}),
           ...(no.config.notFoundText ? { notFoundText: interpolar(no.config.notFoundText, contexto) } : {}),
@@ -1189,6 +1207,7 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
           ...(fileId ? { fileId } : {}),
           ...(temTexto ? { text: texto } : {}),
           ...(mediaRef ? { mediaRef } : {}),
+          ...(no.config?.createIfMissing ? { criar: true } : {}),
           ...(no.config?.okText ? { okText: interpolarTextoAcervo(no.config.okText, contexto, { caminho, fileId }) } : {}),
           ...(no.config?.notFoundText ? { notFoundText: interpolarTextoAcervo(no.config.notFoundText, contexto, { caminho, fileId }) } : {}),
           ...(no.config?.errorText ? { errorText: interpolarTextoAcervo(no.config.errorText, contexto, { caminho, fileId }) } : {})
@@ -1728,6 +1747,17 @@ function executarNo (db, no, evento, contexto, comandos, temSucessor = false) {
           replyTo: referenciaDoLink(evento)
         }
       })
+      return 'success'
+    }
+
+    // A LISTA DE COMANDOS como texto numa variável local. Não envia nada:
+    // quem escreve o comando decide se vira resposta, legenda ou arquivo.
+    case 'action.variable.commandList': {
+      const destino = no.config?.into || 'lista'
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(destino)) {
+        throw new ErroDeFluxo('Resultado local precisa de nome simples, sem categoria.')
+      }
+      contexto.local[destino] = montarListaDeComandos(db, no.config || {}, evento, contexto)
       return 'success'
     }
 
@@ -2566,7 +2596,8 @@ function montarFluxo (db, documento, triggerId, evento, retomada = null) {
   // Com atalho (`/p` para `/play`), o prefixo a descontar é o que a pessoa
   // DIGITOU, não o nome canônico — senão "/p musica" devolveria "lay musica"
   // ou vazio, conforme o tamanho da palavra.
-  const palavraQueCasou = comandoQueCasou(evento.message?.text, gatilho?.config) || gatilho?.config?.command
+  const prefixo = prefixoDe(evento.chat)
+  const palavraQueCasou = comandoQueCasou(evento.message?.text, gatilho?.config, prefixo) || gatilho?.config?.command
 
   const contexto = {
     // A chamada externa pode dormir. Os resultados locais acompanham só a
@@ -2621,7 +2652,7 @@ function montarFluxo (db, documento, triggerId, evento, retomada = null) {
     // O número da própria conta e se ela é admin do grupo. Vem preenchido pelo
     // gateway (accountId NÃO serve: é o id da instância, um UUID). Ausente
     // quando o gateway não soube dizer — placeholder fica literal.
-    bot: evento.bot || {},
+    bot: { ...(evento.bot || {}), prefixo },
     now: valoresDeAgora(),
     // O que a automação DECLAROU precisar, já resolvido. É isto que a ação lê
     // como `url: o link` — o algoritmo de procura saiu da string e virou
@@ -2632,6 +2663,8 @@ function montarFluxo (db, documento, triggerId, evento, retomada = null) {
     ...(exigido.link ? { precisa: { link: exigido.link } } : {}),
     var: carregarVariaveis(db, evento)
   }
+  // Fora da enumeração: é a porta para {{config.<nome>}}, não um dado.
+  Object.defineProperty(contexto, 'lerConfig', { value: (nome) => valorDeConfig(nome, evento.chat) ?? '' })
 
   const visitados = new Set()
   // O publish já rejeita ciclo, então o limite é rede de segurança contra
@@ -2789,6 +2822,7 @@ function automacoesVisiveisEm (db, chatDoEvento, familiasPermitidas = null, quem
   `).all()
 
   const obterRefs = db.prepare('SELECT direction, kind, ref_id FROM automation_scopes WHERE automation_revision_id = ?')
+  const prefixo = prefixoDe(chatDoEvento)
   const visiveis = []
   for (const linha of linhas) {
     const documento = jsonOuNull(linha.doc_json)
@@ -2821,9 +2855,9 @@ function automacoesVisiveisEm (db, chatDoEvento, familiasPermitidas = null, quem
     // menuLabel de propósito, o que só faz sentido para anunciar a regra.
     if (!rotulo) continue
     visiveis.push({
-      label: rotulo,
+      label: comPrefixo(rotulo, prefixo),
       description: documento.display?.menuDescription || null,
-      example: documento.display?.menuExample || null,
+      example: comPrefixo(documento.display?.menuExample || null, prefixo),
       family: tituloDaFamilia(familia)
     })
   }
@@ -2873,6 +2907,65 @@ function agruparPorFamilia (itens) {
     grupos.get(chave).itens.push(item)
   }
   return [...grupos.values()].sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR'))
+}
+
+// Nomes de família escritos num campo ou num arquivo: um por linha ou
+// separados por vírgula.
+const nomesDeFamilia = (texto) => String(texto || '').split(/[,\n]/).map(normalizarFamilia).filter(Boolean)
+
+// `{{familia}}`, `{{comando}}` e afins são preenchidos aqui; o que tem ponto
+// segue para o interpolador. Tudo numa passada só, para um valor preenchido
+// não ser relido como marcador. Linha que só tinha campos vazios some.
+function preencherMolde (molde, campos, contexto) {
+  const linhas = []
+  for (const linha of String(molde).split('\n')) {
+    let usados = 0
+    let cheios = 0
+    const pronta = linha.replace(/\{\{([^{}]+)\}\}/g, (marcador, nome) => {
+      if (!Object.hasOwn(campos, nome)) return interpolar(marcador, contexto)
+      usados++
+      if (campos[nome]) cheios++
+      return campos[nome]
+    })
+    if (!usados || cheios) linhas.push(pronta)
+  }
+  return linhas.join('\n')
+}
+
+function montarListaDeComandos (db, config, evento, contexto) {
+  const doLugar = familiasDoMenu(resolverConfigDeMenu(db, evento.chat, {}))
+  const fora = new Set(nomesDeFamilia(interpolar(config.exclude || '', contexto)))
+  const ordem = nomesDeFamilia(interpolar(config.order || '', contexto))
+  const posicao = (grupo) => {
+    const i = ordem.indexOf(normalizarFamilia(grupo.titulo))
+    return i === -1 ? ordem.length : i
+  }
+  // O sort é estável: o que não está na ordem continua alfabético, no fim.
+  const grupos = agruparPorFamilia(automacoesVisiveisEm(db, evento.chat, doLugar, config.onlyAvailable ? evento : null))
+    .filter((g) => !fora.has(normalizarFamilia(g.titulo)))
+    .filter((g) => !config.onlyListed || !ordem.length || posicao(g) < ordem.length)
+    .sort((a, b) => posicao(a) - posicao(b))
+
+  if (!grupos.length) return interpolar(config.emptyText || '', contexto)
+
+  const titulo = config.titleFormat ?? '*{{FAMILIA}}*'
+  const linha = config.lineFormat || '{{comando}}'
+  let numero = 0
+  return grupos.map((grupo) => {
+    const daFamilia = { familia: grupo.titulo, FAMILIA: grupo.titulo.toUpperCase() }
+    const partes = titulo ? [preencherMolde(titulo, daFamilia, contexto)] : []
+    for (const item of grupo.itens) {
+      numero++
+      partes.push(preencherMolde(linha, {
+        ...daFamilia,
+        numero: String(numero),
+        comando: item.label,
+        descricao: item.description || '',
+        exemplo: item.example || ''
+      }, contexto))
+    }
+    return partes.join('\n')
+  }).join(config.separator ?? '\n\n')
 }
 
 // Monta o menu daquela conversa. A configuração vem em cascata (config do
@@ -2973,6 +3066,7 @@ export function avaliarEvento (db, evento, { interno = false } = {}) {
       return peso(a) - peso(b)
     })
     let algumComandoCasou = false
+    const prefixo = prefixoDe(evento.chat)
 
     for (const candidato of ordenados) {
       const existente = novo ? null : jaAvaliado(db, evento.eventId, candidato.revision_id)
@@ -3053,7 +3147,7 @@ export function avaliarEvento (db, evento, { interno = false } = {}) {
             ? eventoCasaGatilhoDeGrupo(evento, trigger.config)
             : ehAutomatico
               ? (barreiraDeGatilhoAutomatico(evento) && eventoCasaGatilhoDeMensagem(evento, trigger.config))
-              : textoCasaComando(evento.message?.text, trigger.config)
+              : textoCasaComando(evento.message?.text, trigger.config, prefixo)
         )
         // Comando restrito a dono: enquanto ninguém foi marcado como dono, a
         // instalação continua aberta (senão nasce trancada e nem dá pra

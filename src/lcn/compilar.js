@@ -10,7 +10,7 @@ import {
   MARCAS_DO_CABECALHO, NIVEIS_DE_AVISO, ONDE_PROCURAR, OPERADORES, OPERACOES_ARITMETICAS, ORIGENS, PRIORIDADES,
   PRIORIDADE_EM_NUMERO, RAPIDEZES, RAPIDEZ_EM_NUMERO,
   TIPOS_DE_CONFIG, TIPOS_DE_MENSAGEM, TIPOS_DE_VALOR,
-  acaoPorPalavra, inverter
+  acaoPorPalavra, inverter, PREFIXOS
 } from './vocabulario.js'
 import { numeroDeCalculo } from '../engine/server/aritmetica.js'
 import { interpretarAcesso } from '../engine/server/acesso.js'
@@ -25,6 +25,7 @@ export class ErroDeSintaxe extends Error {
 }
 
 const CASAMENTO_POR_PALAVRA = inverter(CASAMENTOS)
+const PREFIXO_POR_PALAVRA = inverter(PREFIXOS)
 const ORIGEM_POR_PALAVRA = inverter(ORIGENS)
 const PRIORIDADE_POR_PALAVRA = { ...inverter(PRIORIDADES), ...inverter(PRIORIDADE_EM_NUMERO) }
 const RAPIDEZ_POR_PALAVRA = { ...inverter(RAPIDEZES), ...inverter(RAPIDEZ_EM_NUMERO) }
@@ -51,6 +52,7 @@ const INCOMPATIVEIS_COM_PORTEIRO = Object.freeze({
   'histórico': '"histórico" não se aplica a porteiro: eventos de grupo ocorrem sempre em tempo real.',
   'casa': '"casa" não se aplica a porteiro: modo de casamento é exclusivo de comandos digitados.',
   'quem': '"quem" não se aplica a porteiro: eventos de grupo ocorrem sempre dentro do grupo.',
+  'prefixo': '"prefixo" não se aplica a porteiro: prefixo é exclusivo de comandos digitados.',
   'palavras': '"palavras" não se aplica a porteiro: eventos de grupo não contêm texto de conversa.'
 })
 
@@ -72,6 +74,7 @@ const INCOMPATIVEIS_COM_AGENDADO = Object.freeze({
   'menu': '"menu" não se aplica a agendado: ninguém o digita, então não há o que listar.',
   'histórico': '"histórico" não se aplica a agendado: ele acorda sempre em tempo real.',
   'casa': '"casa" não se aplica a agendado: modo de casamento é exclusivo de comandos digitados.',
+  'prefixo': '"prefixo" não se aplica a agendado: ninguém o digita.',
   'quem': '"quem" não se aplica a agendado: não há quem acionar. Quem publicou a automação é quem responde por ela.',
   'palavras': `"palavras" não se aplica a agendado: ${SEM_MENSAGEM}.`,
   'quando for': `"quando for" não se aplica a agendado: ${SEM_MENSAGEM}.`,
@@ -1045,7 +1048,10 @@ export function compilar (texto, { maxProfundidade = process.env.LCN_MAX_PROFUND
         if (tipoDoGatilho !== 'trigger.command') {
           throw new ErroDeSintaxe('"argumentos" é só de comando — um vigia não tem o que vem depois da palavra digitada.', l.n)
         }
-        const partes = valor.split(/\s*([^\s\w\u00c0-\u017f])\s*/).filter((x) => x !== '')
+        // Sem símbolo nenhum entre os nomes, o separador é o ESPAÇO.
+        const partes = /[^\s\w\u00c0-\u017f]/.test(valor)
+          ? valor.split(/\s*([^\s\w\u00c0-\u017f])\s*/).filter((x) => x !== '')
+          : valor.trim().split(/\s+/).flatMap((nome, i) => i ? [' ', nome] : [nome])
         const nomes = partes.filter((_, i) => i % 2 === 0)
         const separadores = [...new Set(partes.filter((_, i) => i % 2 === 1))]
         if (nomes.length < 2 || separadores.length !== 1) {
@@ -1146,6 +1152,22 @@ export function compilar (texto, { maxProfundidade = process.env.LCN_MAX_PROFUND
       case 'casa':
         gatilhoConfig.match = traduzir(CASAMENTO_POR_PALAVRA, valor, 'modo de casamento', l.n)
         break
+      case 'prefixo': {
+        if (tipoDoGatilho !== 'trigger.command') {
+          throw new ErroDeSintaxe('"prefixo" só vale em comando digitado', l.n)
+        }
+        const modo = traduzir(PREFIXO_POR_PALAVRA, valor, 'modo de prefixo', l.n)
+        if (modo === 'both') gatilhoConfig.prefix = 'both'
+        break
+      }
+      case 'ativa o grupo': {
+        if (tipoDoGatilho !== 'trigger.command') {
+          throw new ErroDeSintaxe('"ativa o grupo" só vale em comando digitado', l.n)
+        }
+        if (valor !== 'sim' && valor !== 'não') throw new ErroDeSintaxe('"ativa o grupo" aceita "sim" ou "não"', l.n)
+        if (valor === 'não') gatilhoConfig.activatesGroup = false
+        break
+      }
       case 'acesso': {
         // Num template o valor é um parâmetro ("{{params.acesso}}"): só quem
         // instala sabe qual é, e `renderizarTemplate` o expande depois.

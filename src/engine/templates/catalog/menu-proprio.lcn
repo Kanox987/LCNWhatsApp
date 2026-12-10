@@ -1,0 +1,51 @@
+template menu-proprio v1
+  nome: Menu do seu jeito
+  descrição: Um menu escrito passo a passo, para você mudar o que quiser: a ordem das famílias, o desenho de cada linha e o texto em volta. A ordem e o texto de cima ficam em arquivos da pasta "config" do Acervo.
+  categoria: utilitarios
+
+automação
+  nome: Menu do seu jeito
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Mostra a lista de comandos
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato
+  quem: {{params.allowFrom}}
+  acesso: {{params.acesso}}
+
+  monta a lista de comandos
+    guarda em: lista
+    ordem das famílias: "{{config.menu_ordem}}"
+    título: "{{params.titulo}}"
+    cada linha: "{{params.linha}}"
+    sem comandos: "{{params.vazio}}"
+  responde "{{params.cabecalho}}\n\n{{local.lista}}"
+
+configurável
+  command: texto = "/menu2"
+    rótulo: Comando
+    ajuda: A palavra que mostra o menu. Para tomar o lugar do menu atual, desative o outro e use /menu aqui.
+  cabecalho: texto = "*COMANDOS DISPONÍVEIS:*"
+    rótulo: Texto de cima
+    ajuda: Texto fixo, ou {{config.menu_cabecalho}} para ler do arquivo config/menu_cabecalho.txt do Acervo.
+  titulo: texto = "*{{FAMILIA}}*"
+    rótulo: Título de cada família
+    ajuda: Use {{familia}} ou {{FAMILIA}}.
+  linha: texto = "{{comando}}\n> Ex.: {{exemplo}}\n> {{descricao}}"
+    rótulo: Cada comando
+    ajuda: Use {{comando}}, {{descricao}}, {{exemplo}} e {{numero}}. A linha sem conteúdo some.
+  vazio: texto = "Nenhum comando disponível por aqui ainda."
+    rótulo: Quando não houver comando
+    ajuda: Texto usado quando a lista sai vazia.
+  allowFrom: opção (external, any) = "any"
+    rótulo: Aceitar mensagens do próprio número do bot
+    ajuda: any responde também às suas próprias mensagens; external ignora o próprio número.
+  acesso: texto = "todos"
+    rótulo: Permissão de uso do comando
+    ajuda: todos, dono, admins ou lista <nome>.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que responde este comando.
+
+# nós: gatilho-comando, montar-lista, responder

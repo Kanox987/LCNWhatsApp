@@ -44,8 +44,10 @@ export const GATILHOS = Object.freeze([
         rotulo: 'Como comparar',
         ajuda: 'O nome vem de CASAMENTO de texto (o verbo casar), não da construção. A comparação nunca diferencia maiúscula de minúscula. · exato = a mensagem tem que ser só isso · começa com = aceita o que vier depois · palavra solta = acha em qualquer posição da frase · exato ou com argumentos = igual, ou seguido de um espaço e mais texto (é o que permite "/adv fulano").'
       },
+      { chave: 'prefix', rotulo: 'Prefixo', ajuda: 'A barra do comando vale o prefixo da conversa, que mora no acervo: config/prefixo.txt (bot inteiro), config/prefixo-grupos.txt, config/prefixo-privado.txt ou config/prefixo/<número>.txt (uma conversa). Sem arquivo, é "/". No .lcn, "prefixo: o da conversa ou como escrito" faz o comando responder também com "/".' },
       { chave: 'allowFrom', rotulo: 'Quem pode acionar', ajuda: 'só externos = o bot ignora as próprias mensagens (padrão seguro) · qualquer um = responde também quando VOCÊ manda do número onde o bot roda, que é o normal para comando de uso pessoal.' },
       { chave: 'requireOwner', rotulo: 'Só o dono', ajuda: 'Restringe ao dono do bot. Enquanto nenhum dono estiver cadastrado, só o próprio número do bot passa — é assim que se cadastra o primeiro.' },
+      { chave: 'activatesGroup', rotulo: 'Liga o bot no grupo', ajuda: 'Num comando "só dono", usá-lo num grupo onde o bot está desligado liga o bot ali. Com a linha "ativa o grupo: não" no .lcn, o comando responde e o grupo continua desligado.' },
       { chave: 'requireAdmin', rotulo: 'Só administradores do grupo', ajuda: 'Só quem é administrador do grupo aciona; no privado ninguém é. O dono do bot também passa. Quem não pode é ignorado, sem resposta.' },
       { chave: 'requireList', rotulo: 'Só quem está na lista', ajuda: 'Só quem foi posto nesta lista (ação "põe na lista") aciona. Lista vazia não libera ninguém. O dono do bot também passa. Quem não pode é ignorado, sem resposta.' },
       { chave: 'args', rotulo: 'Partes do que vem depois', ajuda: 'Divide o texto que a pessoa escreve depois do comando em partes com nome, separadas por um símbolo que você escolhe. Com "pacote / autor", quem digitar "/rename Meu Pacote / Zé" entrega as duas partes separadas, cada uma disponível como {{argumentos.pacote}} e {{argumentos.autor}}. A última parte leva o resto, então o separador pode aparecer dentro dela. Sem isto, o texto inteiro só existe como {{message.args}}.' }
@@ -248,13 +250,14 @@ export const ACOES = Object.freeze([
       level: 'note',
       text: 'O identificador (id) e o tipo do arquivo original são preservados intactos. Se não houver campo de texto, o comando usa a mídia enviada na mensagem.'
     },
-    dependencias: 'O arquivo tem de existir e ser de texto. Sobrescrever troca o conteúdo inteiro; não existe acrescentar ao fim.',
+    dependencias: 'O arquivo tem de existir (ou usar "cria se faltar") e ser de texto. Sobrescrever troca o conteúdo inteiro; não existe acrescentar ao fim.',
     resultado: 'O conteúdo novo substitui o antigo, e o antigo não fica guardado em lugar nenhum.',
     errosComuns: 'Usar para ir somando linhas. Não soma: cada escrita apaga a anterior. Para acumular, leia antes e escreva o texto inteiro de novo.',
     campos: [
       { chave: 'path', rotulo: 'Caminho do arquivo', ajuda: 'Caminho do arquivo a ser sobrescrito (ex: "cardapio.txt").' },
       { chave: 'fileId', rotulo: 'Arquivo (por identificador)', ajuda: 'O identificador estável do arquivo que será reescrito.' },
       { chave: 'text', rotulo: 'Novo conteúdo de texto', ajuda: 'Novo texto para o arquivo. Se deixado vazio, o comando usa a mídia recebida na mensagem do WhatsApp.' },
+      { chave: 'createIfMissing', rotulo: 'Criar se faltar', ajuda: 'Com texto e caminho: se o arquivo ainda não existir, cria. O caminho tem de ser o completo (ex: "config/prefixo.txt").' },
       { chave: 'okText', rotulo: 'Confirmação', ajuda: 'Resposta enviada após a reescrita. Aceita {{caminho}}, {{id}} e {{nome}}.' },
       { chave: 'notFoundText', rotulo: 'Se o arquivo não existir', ajuda: 'Resposta enviada se o arquivo procurado não for encontrado ou se faltar a mídia nova.' },
       { chave: 'errorText', rotulo: 'Se falhar', ajuda: 'Resposta enviada se a sobrescrita falhar (ex: estouro de cota). {{erro}} vira o motivo.' }
@@ -505,6 +508,28 @@ export const ACOES = Object.freeze([
       { chave: 'minimo', rotulo: 'De', ajuda: 'O menor número que pode sair, e ele pode sair.' },
       { chave: 'maximo', rotulo: 'Até', ajuda: 'O maior número que pode sair, e ele também pode sair — um dado de 6 precisa poder tirar 6.' },
       { chave: 'entre', rotulo: 'Ou escolher entre', ajuda: 'Itens separados por vírgula, como "pizza, pastel, sushi". Sai um deles. Preenchendo isto, a faixa de números é ignorada.' }
+    ]
+  },
+  {
+    tipo: 'action.variable.commandList',
+    rotulo: 'Montar a lista de comandos',
+    familia: 'variavel',
+    resumo: 'Monta, num texto guardado, os comandos que valem nesta conversa, na ordem e no formato que você escrever.',
+    exemplo: 'Um menu seu, com as famílias na ordem que você quer e o texto em volta que você quiser.',
+    ressalva: { level: 'note', text: 'Esta ação não envia nada. Coloque depois dela uma resposta com {{local.lista}} (ou o nome que você deu).' },
+    dependencias: 'Comandos publicados que tenham família. Os que não têm, ou são da família "oculta", não aparecem.',
+    resultado: 'O texto fica em {{local.<nome>}} até o fim da execução.',
+    errosComuns: 'Esquecer a resposta depois: a lista é montada e ninguém vê.',
+    campos: [
+      { chave: 'into', rotulo: 'Guardar em', ajuda: 'Nome simples, sem ponto. Vazio usa "lista", lido como {{local.lista}}.' },
+      { chave: 'order', rotulo: 'Ordem das famílias', ajuda: 'Uma por linha ou separadas por vírgula. As que não estiverem aqui vêm depois, em ordem alfabética. Aceita {{config.menu_ordem}}, lido do arquivo config/menu_ordem.txt.' },
+      { chave: 'onlyListed', rotulo: 'Mostrar só as da ordem', ajuda: 'Ligado, as famílias fora da ordem não aparecem.' },
+      { chave: 'exclude', rotulo: 'Famílias que não entram', ajuda: 'Uma por linha ou separadas por vírgula.' },
+      { chave: 'titleFormat', rotulo: 'Como escrever o título', ajuda: 'Use {{familia}} ou {{FAMILIA}} (maiúsculas). O padrão é "*{{FAMILIA}}*". Vazio tira os títulos.' },
+      { chave: 'lineFormat', rotulo: 'Como escrever cada comando', ajuda: 'Use {{comando}}, {{descricao}}, {{exemplo}}, {{numero}} e {{familia}}. Aceita várias linhas; a linha cujos campos ficam todos vazios some.' },
+      { chave: 'separator', rotulo: 'Entre uma família e outra', ajuda: 'O padrão é uma linha em branco.' },
+      { chave: 'onlyAvailable', rotulo: 'Só o que a pessoa pode usar', ajuda: 'Ligado, esconde o que quem pediu não tem permissão de usar.' },
+      { chave: 'emptyText', rotulo: 'Quando não houver comando', ajuda: 'Texto guardado quando a lista fica vazia.' }
     ]
   },
   {

@@ -273,6 +273,9 @@
                 "$ref": "#/definitions/actionVariableRank"
               },
               {
+                "$ref": "#/definitions/actionVariableCommandList"
+              },
+              {
                 "$ref": "#/definitions/actionVariableRandom"
               },
               {
@@ -616,6 +619,16 @@
               ],
               "description": "Como o prefixo é comparado com a mensagem. A comparação é sempre indiferente a maiúsculas. 'exact' só dispara quando a mensagem é o prefixo e nada mais. 'exact_or_args' dispara igual, ou quando vem um espaço e mais texto depois — é o que permite \"/adv fulano\", e é o modo de todo comando que recebe argumento. 'prefix' dispara com qualquer coisa colada depois, sem exigir o espaço. 'keyword' acha o prefixo em QUALQUER posição da frase, delimitado por espaço ou pelas pontas do texto — é o único modo que dispara sem a pessoa começar a mensagem com o comando. Não há padrão: o campo é obrigatório porque escolher por ela mudaria em silêncio o alcance do comando."
             },
+            "prefix": {
+              "enum": [
+                "both"
+              ],
+              "description": "A barra inicial do comando vale o prefixo da conversa (arquivos em config/ no acervo). Com 'both', o comando responde também como está escrito, com a barra. Sem o campo, só com o prefixo da conversa."
+            },
+            "activatesGroup": {
+              "type": "boolean",
+              "description": "Com false, o dono usar este comando 'só dono' num grupo desligado não liga o bot naquele grupo. Sem o campo, liga."
+            },
             "allowFrom": {
               "enum": [
                 "external",
@@ -649,7 +662,7 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 1,
-                  "description": "O que separa as partes. O compilador divide por um único caractere ou símbolo (como / ou |), então o separador deve ter tamanho máximo 1 para garantir ida e volta perfeita na metalinguagem .lcn. A última parte leva o resto, então o separador pode aparecer dentro dela."
+                  "description": "O que separa as partes. O compilador divide por um único caractere ou símbolo (como / ou |; um espaço quer dizer \"por palavra\"), então o separador deve ter tamanho máximo 1 para garantir ida e volta perfeita na metalinguagem .lcn. A última parte leva o resto, então o separador pode aparecer dentro dela."
                 },
                 "names": {
                   "description": "Os nomes das partes, na ordem em que aparecem. De 2 a 5 nomes, sem repetir, cada um começando por letra. A parte que não veio fica sem valor, não vira texto vazio.",
@@ -1393,6 +1406,30 @@
             "minimo": { "type": "integer", "description": "O menor número que pode sair, incluído." },
             "maximo": { "type": "integer", "description": "O maior número que pode sair, incluído." },
             "entre": { "type": "string", "minLength": 1, "description": "Itens separados por vírgula; sai UM deles. Existe porque a linguagem não manipula lista: quem tem a coleção faz o trabalho." }
+          }
+        }
+      }
+    },
+    "actionVariableCommandList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "config"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "const": "action.variable.commandList" },
+        "config": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "into": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+            "order": { "type": "string", "maxLength": 1000 },
+            "onlyListed": { "type": "boolean" },
+            "exclude": { "type": "string", "maxLength": 1000 },
+            "titleFormat": { "type": "string", "maxLength": 500 },
+            "lineFormat": { "type": "string", "maxLength": 500 },
+            "separator": { "type": "string", "maxLength": 100 },
+            "onlyAvailable": { "type": "boolean" },
+            "emptyText": { "type": "string", "maxLength": 1000 }
           }
         }
       }
@@ -2520,6 +2557,10 @@
             "text": {
               "type": "string",
               "description": "Novo conteúdo de texto para sobrescrever o arquivo, preservando o id. Aceita variáveis."
+            },
+            "createIfMissing": {
+              "type": "boolean",
+              "description": "Com texto e caminho, cria o arquivo quando ele ainda não existe."
             },
             "okText": {
               "type": "string",

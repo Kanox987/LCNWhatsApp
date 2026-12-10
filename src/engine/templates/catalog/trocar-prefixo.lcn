@@ -1,0 +1,67 @@
+template trocar-prefixo v1
+  nome: Trocar o prefixo
+  descrição: Troca o caractere que vem antes dos comandos, sem reescrever comando nenhum. Vale para esta conversa, para todos os grupos, para todo o privado ou para o bot inteiro. O valor fica num arquivo da pasta "config" do Acervo, que também dá para editar à mão.
+  categoria: configuracoes
+
+automação
+  nome: Trocar o prefixo
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Troca o prefixo dos comandos
+  família: {{params.familia}}
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato ou com argumentos
+  prefixo: o da conversa ou como escrito
+  argumentos: lugar valor
+  quem: qualquer um
+  só dono
+  ativa o grupo: não
+
+  se evento message.args == ""
+    responde "{{params.ajudaText}}"
+  senão
+    se evento argumentos.valor contém ""
+      se evento argumentos.lugar == "geral"
+        sobrescreve no acervo "config/prefixo.txt"
+          conteúdo: "{{argumentos.valor}}"
+          cria se faltar: sim
+          confirma: "{{params.feitoText}}"
+      senão
+        se evento argumentos.lugar == "grupos"
+          sobrescreve no acervo "config/prefixo-grupos.txt"
+            conteúdo: "{{argumentos.valor}}"
+            cria se faltar: sim
+            confirma: "{{params.feitoText}}"
+        senão
+          se evento argumentos.lugar == "privado"
+            sobrescreve no acervo "config/prefixo-privado.txt"
+              conteúdo: "{{argumentos.valor}}"
+              cria se faltar: sim
+              confirma: "{{params.feitoText}}"
+          senão
+            responde "{{params.ajudaText}}"
+    senão
+      sobrescreve no acervo "config/prefixo/{{chat.number}}.txt"
+        conteúdo: "{{argumentos.lugar}}"
+        cria se faltar: sim
+        confirma: "{{params.feitoText}}"
+
+configurável
+  command: texto = "/prefixo"
+    rótulo: Comando
+    ajuda: A palavra que troca o prefixo. Ela continua respondendo com a barra, mesmo depois da troca.
+  ajudaText: texto = "Prefixo desta conversa: {{bot.prefixo}}\n\n/prefixo ! — só nesta conversa\n/prefixo geral ! — no bot inteiro\n/prefixo grupos ! — em todos os grupos\n/prefixo privado ! — em todo o privado\n\nPara voltar à barra, use / como valor."
+    rótulo: Quando vier sem valor
+    ajuda: Mostra o prefixo atual e como trocar. A conversa vence o tipo (grupos ou privado), que vence o geral.
+  feitoText: texto = "Prefixo salvo. Só vale com até 16 caracteres e sem espaço; fora disso continua a barra."
+    rótulo: Confirmação
+    ajuda: Resposta quando a troca é gravada.
+  familia: texto = "configuracoes"
+    rótulo: Família
+    ajuda: Grupo do comando no menu.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, comparar, responder, gravar

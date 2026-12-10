@@ -1,0 +1,48 @@
+template ordem-do-menu v1
+  nome: Ordem das famílias do menu
+  descrição: Guarda em que ordem as famílias de comandos aparecem, no arquivo config/menu_ordem do Acervo. Quem lê esse arquivo é o comando "Menu do seu jeito".
+  categoria: configuracoes
+
+automação
+  nome: Ordem das famílias do menu
+  tipo: comando
+  dispara com: {{params.command}}
+  menu: {{params.command}} — Define a ordem das famílias
+  família: {{params.familia}}
+  pool: {{params.poolId}}
+  acessa: texto
+  casa: exato ou com argumentos
+  prefixo: o da conversa ou como escrito
+  quem: qualquer um
+  só dono
+  ativa o grupo: não
+
+  se evento message.args == ""
+    responde "{{params.ajudaText}}"
+  senão
+    sobrescreve no acervo "{{params.arquivo}}"
+      conteúdo: "{{message.args}}"
+      cria se faltar: sim
+      confirma: "{{params.feitoText}}"
+
+configurável
+  command: texto = "/ordemmenu"
+    rótulo: Comando
+    ajuda: Depois dele vão os nomes das famílias, separados por vírgula, na ordem desejada.
+  arquivo: texto = "config/menu_ordem.txt"
+    rótulo: Arquivo onde guarda
+    ajuda: config/menu_ordem.txt vale para tudo; config/menu_ordem-grupos.txt só para grupos; config/menu_ordem-privado.txt só para o privado.
+  ajudaText: texto = "Escreva as famílias na ordem que quer, separadas por vírgula.\nExemplo: /ordemmenu utilitarios, diversao"
+    rótulo: Quando vier sem nomes
+    ajuda: Explica o uso.
+  feitoText: texto = "Ordem do menu salva."
+    rótulo: Confirmação
+    ajuda: Resposta quando a ordem é gravada.
+  familia: texto = "configuracoes"
+    rótulo: Família
+    ajuda: Grupo do comando no menu.
+  poolId: texto
+    rótulo: Pool que responde
+    ajuda: Identificador do pool de números que executa este comando.
+
+# nós: gatilho-comando, comparar, responder, gravar

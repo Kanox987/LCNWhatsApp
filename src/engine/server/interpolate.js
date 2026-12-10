@@ -51,6 +51,11 @@ function obterValorDeEscopo (contexto, campo) {
 // "__proto__" não levam a lugar nenhum.
 export function resolverCaminho (contexto, caminho) {
   if (!contexto || typeof caminho !== 'string' || !caminho) return undefined
+  // {{config.<nome>}} é arquivo do acervo, lido na hora. Sem arquivo é vazio:
+  // configuração que ninguém definiu não pode sair escrita na mensagem.
+  if (typeof contexto.lerConfig === 'function' && caminho.startsWith('config.')) {
+    return contexto.lerConfig(caminho.slice('config.'.length))
+  }
   let atual = contexto
   for (const parte of caminho.split('.')) {
     if (atual === null || typeof atual !== 'object' || !Object.hasOwn(atual, parte)) return undefined

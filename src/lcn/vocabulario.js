@@ -213,6 +213,7 @@ export const ACOES = Object.freeze([
       { chave: 'path', inline: true, tipo: 'texto' },
       { chave: 'fileId', rotulo: 'id', tipo: 'texto' },
       { chave: 'text', rotulo: 'conteúdo', tipo: 'texto' },
+      { chave: 'createIfMissing', rotulo: 'cria se faltar', tipo: 'booleano' },
       { chave: 'okText', rotulo: 'confirma', tipo: 'texto' },
       { chave: 'notFoundText', rotulo: 'sem arquivo', tipo: 'texto' },
       { chave: 'errorText', rotulo: 'erro', tipo: 'texto' }
@@ -453,6 +454,21 @@ export const ACOES = Object.freeze([
       { chave: 'headerText', rotulo: 'título', tipo: 'texto' },
       { chave: 'lineFormat', rotulo: 'cada linha', tipo: 'texto' },
       { chave: 'emptyText', rotulo: 'sem ninguém', tipo: 'texto' }
+    ]
+  },
+  {
+    palavra: 'monta a lista de comandos',
+    tipo: 'action.variable.commandList',
+    campos: [
+      { chave: 'into', rotulo: 'guarda em', tipo: 'palavra' },
+      { chave: 'order', rotulo: 'ordem das famílias', tipo: 'texto' },
+      { chave: 'onlyListed', rotulo: 'só as da ordem', tipo: 'booleano' },
+      { chave: 'exclude', rotulo: 'sem as famílias', tipo: 'texto' },
+      { chave: 'titleFormat', rotulo: 'título', tipo: 'texto' },
+      { chave: 'lineFormat', rotulo: 'cada linha', tipo: 'texto' },
+      { chave: 'separator', rotulo: 'entre as famílias', tipo: 'texto' },
+      { chave: 'onlyAvailable', rotulo: 'só o que a pessoa pode usar', tipo: 'booleano' },
+      { chave: 'emptyText', rotulo: 'sem comandos', tipo: 'texto' }
     ]
   },
   {
@@ -714,6 +730,9 @@ export const CASAMENTOS = Object.freeze({
 // faz é "quem pode usar isso?", não "de onde vem".
 export const ORIGENS = Object.freeze({ external: 'só externos', any: 'qualquer um' })
 
+// `prefixo:` de um comando. O padrão não vira campo no documento.
+export const PREFIXOS = Object.freeze({ padrao: 'o da conversa', both: 'o da conversa ou como escrito' })
+
 // O QUE a automação precisa receber, e ONDE procurar.
 //
 // Isto substitui escrever `"{{quoted.link}} {{message.link}}"` numa entrada de
@@ -866,6 +885,19 @@ export const CAMPOS_DO_CABECALHO = Object.freeze([
     ajuda: 'Num comando, a palavra digitada. Num vigia, a frase "qualquer mensagem" — o que ele observa se diz nas linhas seguintes.'
   },
   { chave: 'casa', vale: 'comando', palavras: CASAMENTOS, doc: 'match' },
+  {
+    chave: 'prefixo',
+    vale: 'comando',
+    palavras: PREFIXOS,
+    doc: 'prefix',
+    ajuda: 'A barra de "dispara com: /menu" vale o prefixo da conversa, guardado no acervo (config/prefixo.txt para o bot inteiro). "o da conversa" é o padrão. "o da conversa ou como escrito" responde também a "/menu" — use no comando que troca o prefixo, para nunca ficar trancado fora.'
+  },
+  {
+    chave: 'ativa o grupo',
+    vale: 'comando',
+    doc: 'activatesGroup',
+    ajuda: 'Só vale em comando "só dono". Usar um comando desses num grupo onde o bot está desligado liga o bot ali ("sim", o padrão). Com "não", o comando responde e o grupo continua como estava — para comando de consulta, como o que mostra o conteúdo de uma mensagem.'
+  },
   { chave: 'quem', vale: ['comando', 'vigia'], palavras: ORIGENS, doc: 'allowFrom' },
   {
     chave: 'acesso',

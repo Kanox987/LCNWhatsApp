@@ -30,6 +30,7 @@ export const ACOES_SUPORTADAS = Object.freeze([
   // BANCO — não à linguagem. A linguagem continua sem coleção e sem índice:
   // ela pede o ranking pronto, como pede o sorteio de um membro.
   'action.variable.rank',
+  'action.variable.commandList',
   // SORTEAR, e a decisão que mudou.
   //
   // O dono recusou a primitiva de aleatório quando ela custava nove camadas e

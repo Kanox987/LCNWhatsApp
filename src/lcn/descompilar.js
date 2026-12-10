@@ -7,7 +7,7 @@
 //
 // Com o texto, qualquer documento vira algo que uma pessoa lê e edita.
 import {
-  ACOES, ACOES_DE_GRUPO, CASAMENTOS, CLASSES, DESTINOS, EXIGENCIAS, NIVEIS_DE_AVISO, ONDE_PROCURAR, ORIGENS, OPERADORES,
+  ACOES, ACOES_DE_GRUPO, CASAMENTOS, CLASSES, DESTINOS, EXIGENCIAS, NIVEIS_DE_AVISO, ONDE_PROCURAR, ORIGENS, OPERADORES, PREFIXOS,
   TIPOS_DE_CONFIG, TIPOS_DE_MENSAGEM, TIPOS_DE_VALOR, acaoPorTipo,
   PRIORIDADES, RAPIDEZES, OPERACOES_ARITMETICAS, BLOCOS_DE_CONDICAO
 } from './vocabulario.js'
@@ -315,9 +315,10 @@ export function descompilar (documento, template = null) {
     // meio. Guardar separador e nomes em campos distintos e escrever os dois
     // seria mostrar a estrutura em vez do uso.
     if (cfg.args?.names?.length) {
-      h(`argumentos: ${cfg.args.names.join(` ${cfg.args.separator} `)}`)
+      h(`argumentos: ${cfg.args.names.join(cfg.args.separator === ' ' ? ' ' : ` ${cfg.args.separator} `)}`)
     }
     h(`casa: ${CASAMENTOS[cfg.match] || cfg.match}`)
+    if (cfg.prefix === 'both') h(`prefixo: ${PREFIXOS.both}`)
   } else if (gatilho.type === 'trigger.group') {
     if (Array.isArray(cfg.actions) && cfg.actions.length) {
       h(`quando for: ${cfg.actions.map((a) => ACOES_DE_GRUPO[a] || a).join(', ')}`)
@@ -337,6 +338,7 @@ export function descompilar (documento, template = null) {
     h(`quem: ${ORIGENS[cfg.allowFrom] || cfg.allowFrom}`)
   }
   if (cfg.requireOwner === true && !agendado) h('só dono')
+  if (cfg.activatesGroup === false) h('ativa o grupo: não')
   if (typeof cfg.access === 'string' && !agendado) h(`acesso: ${cfg.access}`)
   if (cfg.requireAdmin === true && !agendado) h('acesso: admins')
   if (typeof cfg.requireList === 'string' && !agendado) h(`acesso: lista ${cfg.requireList}`)

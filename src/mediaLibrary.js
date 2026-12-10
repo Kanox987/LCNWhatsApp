@@ -10,6 +10,9 @@
 // só o id (`arquivo: 'a1b2c3'`); quem troca id por bytes é o gateway, na hora
 // de enviar. É a mesma regra do token de mídia de conversa, por outro caminho.
 //
+// A única exceção é `textoDeConfig`: textos curtos da pasta `config/`, que são
+// configuração do bot que a pessoa edita (o prefixo dos comandos, por exemplo).
+//
 // SEGURANÇA — o que este módulo garante, e por quê:
 //   - O id é gerado aqui (hex aleatório), NUNCA derivado do nome que a pessoa
 //     mandou. É o que fecha travessia de caminho: um arquivo chamado
@@ -453,6 +456,42 @@ export function porCaminho (caminho) {
 }
 
 // Os nomes de pasta que existem hoje, para a tela e para o menu de ajuda.
+// CONFIGURAÇÃO EM ARQUIVO. A pasta `config/` do acervo guarda ajustes que a
+// pessoa vê e edita como qualquer arquivo. O motor precisa deles ANTES de
+// saber que automação vai rodar (é o prefixo que decide), por isso lê aqui,
+// de forma síncrona. Só texto, só nesta pasta, só arquivo pequeno, e só pelo
+// caminho EXATO — sem a busca por nome solto de `porCaminho`, que faria um
+// "prefixo.txt" perdido em outra pasta mudar o bot inteiro.
+//
+// Com dois arquivos no mesmo caminho vale o escrito por último. O cache vale
+// enquanto o índice não muda, e toda escrita passa por `gravarIndice`.
+export const PASTA_DE_CONFIG = 'config'
+export const LIMITE_TEXTO_DE_CONFIG_BYTES = 4096
+let cacheDeConfig = { chave: null, textos: new Map() }
+
+export function textoDeConfig (caminho) {
+  let estado
+  try { estado = fs.statSync(arqIndice()) } catch { return null }
+  const chave = `${arqIndice()}:${estado.ino}:${estado.mtimeMs}:${estado.size}`
+  if (cacheDeConfig.chave !== chave) {
+    const escolhidos = new Map()
+    for (const registro of lerIndice()) {
+      const logico = caminhoLogico(registro).toLowerCase()
+      if (!logico.startsWith(`${PASTA_DE_CONFIG}/`) || registro.kind !== 'text') continue
+      const quando = registro.updatedAt || registro.createdAt || ''
+      const atual = escolhidos.get(logico)
+      if (!atual || quando >= atual.quando) escolhidos.set(logico, { registro, quando })
+    }
+    const textos = new Map()
+    for (const [logico, { registro }] of escolhidos) {
+      if (registro.sizeBytes > LIMITE_TEXTO_DE_CONFIG_BYTES) continue
+      try { textos.set(logico, fs.readFileSync(caminhoDoArquivo(registro.id, registro.ext), 'utf8')) } catch {}
+    }
+    cacheDeConfig = { chave, textos }
+  }
+  return cacheDeConfig.textos.get(String(caminho).toLowerCase()) ?? null
+}
+
 export function listarPastas () {
   const pastas = new Set()
   for (const r of lerIndice()) if (r.folder) pastas.add(r.folder)
@@ -591,6 +630,26 @@ export function moverPara (id, folder) {
     registro.folder = normalizarPasta(folder)
     gravarIndice(arquivos)
     return exporArquivo(registro)
+  })
+}
+
+// GRAVAR NUM CAMINHO, exista o arquivo ou não: troca o conteúdo (mantendo o id)
+// ou cria. A busca é pelo caminho EXATO — a folga de `porCaminho`, que aceita só
+// o nome, faria "config/prefixo/55.txt" sobrescrever um "55.txt" de outra pasta.
+// Tudo sob a mesma trava: dois comandos juntos não criam dois arquivos.
+export function gravarNoCaminho (caminho, buffer) {
+  const partes = String(caminho || '').split('/').map((p) => p.trim()).filter(Boolean)
+  let nome = partes.pop()
+  if (!nome) throw new ErroDeAcervo('Falta o nome do arquivo.')
+  if (!nome.includes('.')) nome = `${nome}.txt`
+  const pasta = partes.join('/')
+  return comTrava(() => {
+    const alvo = [...partes, nome].join('/').toLowerCase()
+    const [existente] = lerIndice()
+      .filter((r) => caminhoLogico(r).toLowerCase() === alvo)
+      .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')))
+    if (existente) return reescrever(existente.id, buffer)
+    return guardar(buffer, { mimetype: 'text/plain', name: nome, folder: pasta || null })
   })
 }
 
