@@ -203,6 +203,25 @@ const recusa = async (fn) => { try { await fn(); return null } catch (e) { retur
     !/inventada/.test(erro.paraPessoa), erro.paraPessoa)
 }
 
+// --- 429 não é sempre fila -----------------------------------------------
+{
+  const quatro29 = (code, espera) => () => ({
+    ok: false, status: 429, headers: new Headers(espera ? { 'retry-after': espera } : {}),
+    json: async () => ({ success: false, error: { code, message: 'frase do serviço.' } })
+  })
+  const chamar = (resposta) => recusa(() => criarExecutorDeConexao({ buscar: servico([resposta]).buscar, dormir: semDormir })
+    .executar(DECLARACAO, 'baixar', { url: 'x' }))
+  const descanso = await chamar(quatro29('UPSTREAM_COOLDOWN', '94'))
+  check('o diagnóstico guarda status, código, frase e a espera',
+    /429 \(UPSTREAM_COOLDOWN\)/.test(descanso.message) && /frase do serviço/.test(descanso.message) && /94 s/.test(descanso.message), descanso.message)
+  check('descanso do site NÃO vira "fila" para a pessoa',
+    !/fila/i.test(descanso.paraPessoa) && /limitando/.test(descanso.paraPessoa) && /2 min/.test(descanso.paraPessoa), descanso.paraPessoa)
+  const ocupado = await chamar(quatro29('PROCESSOR_BUSY', '30'))
+  check('fila cheia continua dizendo fila', /fila/i.test(ocupado.paraPessoa) && /30 s/.test(ocupado.paraPessoa), ocupado.paraPessoa)
+  const mudo = await chamar(() => ({ ok: false, status: 429, json: async () => ({}) }))
+  check('429 sem código não inventa o motivo', !/fila/i.test(mudo.paraPessoa) && /daqui a pouco/.test(mudo.paraPessoa), mudo.paraPessoa)
+}
+
 // --- estado desconhecido encerra, não gira para sempre -------------------
 {
   const s = servico([{ job: 'j' }, { estado: 'estado_que_nao_conheco', midias: [] }])

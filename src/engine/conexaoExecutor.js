@@ -72,6 +72,18 @@ export class ErroDeConexao extends Error {
 
 const FALHA_NOSSA = 'O serviço que eu consulto para isso está com problema agora. Tente de novo daqui a pouco — se continuar, avise o dono do bot.'
 
+// Nem todo 429 é fila: dizer "muita coisa na fila" quando o site de origem
+// limitou os pedidos manda a pessoa (e o dono) procurar o problema errado.
+export function frasePedindoEspera (codigo, segundos) {
+  const quando = segundos >= 90 ? `em cerca de ${Math.ceil(segundos / 60)} min` : segundos > 0 ? `em ${segundos} s` : 'daqui a pouco'
+  const motivo = codigo === 'UPSTREAM_COOLDOWN' || codigo === 'UPSTREAM_RATE_LIMITED'
+    ? 'O site de onde vem o arquivo está limitando os pedidos agora.'
+    : codigo === 'PROCESSOR_BUSY' || codigo === 'CONCURRENCY_LIMIT'
+      ? 'Tem muita coisa na fila agora.'
+      : 'O serviço pediu para esperar antes de aceitar outro pedido.'
+  return `${motivo} Tente de novo ${quando}.`
+}
+
 // A credencial entra na requisição do jeito DECLARADO, e nunca de outro.
 //
 // Header livre deixaria a chave ir em `Host` ou `Cookie`, mexendo no transporte
@@ -305,30 +317,33 @@ export function criarExecutorDeConexao ({
   //
   // Credencial recusada continua sendo FALHA_NOSSA: 401/403 é configuração do
   // dono, e não há nada que quem digitou possa fazer com isso.
-  async function textoDoErro (resposta, campoDoErro) {
-    if (!campoDoErro) return null
-    try {
-      const corpo = await lerJsonLimitado(resposta)
-      const frase = porCaminho(corpo, campoDoErro)
-      return typeof frase === 'string' && frase.trim() ? frase.trim() : null
-    } catch {
-      return null
+  async function lerErro (resposta, campoDoErro) {
+    let corpo = null
+    try { corpo = await lerJsonLimitado(resposta) } catch {}
+    const texto = (valor) => typeof valor === 'string' && valor.trim() ? valor.trim() : null
+    return {
+      // Só o campo DECLARADO pode ir para a conversa. O resto é diagnóstico,
+      // lido dos formatos comuns, e fica no registro da execução.
+      frase: campoDoErro ? texto(porCaminho(corpo, campoDoErro)) : null,
+      codigo: texto(corpo?.error?.code),
+      detalhe: texto(corpo?.error?.message) || texto(corpo?.detail) || texto(corpo?.erro) || texto(corpo?.mensagem)
     }
   }
 
   async function jsonOuErro (resposta, oQue, campoDoErro = null) {
-    if (resposta.status === 401 || resposta.status === 403) {
-      throw new ErroDeConexao(`O serviço recusou a credencial ao ${oQue} (${resposta.status}).`, { paraPessoa: FALHA_NOSSA })
-    }
     if (!resposta.ok) {
-      const frase = await textoDoErro(resposta, campoDoErro)
-      if (resposta.status === 429) {
-        throw new ErroDeConexao(frase || 'O serviço pediu para esperar — tem muita coisa na fila agora. Tente de novo daqui a pouco.')
+      const { frase, codigo, detalhe } = await lerErro(resposta, campoDoErro)
+      const segundos = Number(resposta.headers?.get?.('retry-after')) || 0
+      const nome = codigo ? ` (${codigo})` : ''
+      const texto = frase || detalhe
+      const diagnostico = `O serviço respondeu ${resposta.status}${nome} ao ${oQue}${texto ? `: ${texto.replace(/[.\s]+$/, '')}` : ''}.${segundos ? ` Pede para esperar ${segundos} s.` : ''}`
+      if (resposta.status === 401 || resposta.status === 403) {
+        throw new ErroDeConexao(`O serviço recusou a credencial. ${diagnostico}`, { paraPessoa: FALHA_NOSSA })
       }
-      throw new ErroDeConexao(
-        `O serviço respondeu ${resposta.status} ao ${oQue}${frase ? `: ${frase}` : ''}.`,
-        { paraPessoa: frase || FALHA_NOSSA }
-      )
+      if (resposta.status === 429) {
+        throw new ErroDeConexao(diagnostico, { paraPessoa: frase || frasePedindoEspera(codigo, segundos) })
+      }
+      throw new ErroDeConexao(diagnostico, { paraPessoa: frase || FALHA_NOSSA })
     }
     try {
       return await lerJsonLimitado(resposta)

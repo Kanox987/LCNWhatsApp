@@ -62,7 +62,10 @@ export async function fecharOrfaos (client, clienteEngine, accountId, { log, avi
       // próxima conexão tenta de novo — avisando antes, a pessoa receberia o
       // mesmo aviso a cada tentativa.
       try {
-        await clienteEngine.execucoes.confirmar(comando.id, { status: 'outcome_unknown' })
+        await clienteEngine.execucoes.confirmar(comando.id, {
+          status: 'outcome_unknown',
+          motivo: 'O bot reiniciou ou reconectou com este comando em andamento; não há como saber se ele terminou.'
+        })
         fechados++
         fechadosNoLote++
       } catch (erro) {

@@ -44,11 +44,11 @@ check('envio bem-sucedido confirma sent', iguais(sucesso.confirmacoes, [['cmd-1'
 const desconhecido = criarMocks()
 await executarComandos(desconhecido.client, [{ id: 'cmd-2', commandType: 'email.send', payload: {} }], desconhecido.clienteEngine)
 check('tipo desconhecido não chama send', desconhecido.envios.length === 0)
-check('tipo desconhecido confirma outcome_unknown', iguais(desconhecido.confirmacoes, [['cmd-2', { status: 'outcome_unknown' }]]))
+check('tipo desconhecido confirma outcome_unknown', iguais(desconhecido.confirmacoes, [['cmd-2', { status: 'outcome_unknown', motivo: 'Esta versão do bot não sabe executar o tipo de comando "email.send".' }]]))
 
 const falhaEnvio = criarMocks({ erroEnvio: new Error('falha do Zapo') })
 await executarComandos(falhaEnvio.client, [{ ...comandoReply, id: 'cmd-3' }], falhaEnvio.clienteEngine)
-check('falha no send confirma failed', iguais(falhaEnvio.confirmacoes, [['cmd-3', { status: 'failed' }]]))
+check('falha no send confirma failed', iguais(falhaEnvio.confirmacoes, [['cmd-3', { status: 'failed', motivo: 'falha do Zapo' }]]))
 
 const comLatencia = criarMocks()
 const receivedAtMs = Date.now() - 137

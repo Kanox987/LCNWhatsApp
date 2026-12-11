@@ -92,7 +92,8 @@ function exporComando (row) {
     payload: jsonOuNull(row.payload_json),
     status: row.status,
     createdAt: row.created_at,
-    resolvedAt: row.resolved_at
+    resolvedAt: row.resolved_at,
+    failureReason: row.failure_reason
   }
 }
 
@@ -208,7 +209,7 @@ export function registrarRotasExecutions (roteador, db) {
       ar.detail_json, ar.created_at, evento.chat_kind, evento.message_kind, evento.message_text
   `)
   const obterComandos = db.prepare(`
-    SELECT id, command_type, payload_json, status, created_at, resolved_at
+    SELECT id, command_type, payload_json, status, created_at, resolved_at, failure_reason
     FROM outbound_commands
     WHERE run_id = ?
     ORDER BY created_at, id

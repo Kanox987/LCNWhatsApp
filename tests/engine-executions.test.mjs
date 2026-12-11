@@ -162,8 +162,21 @@ try {
   check('preview do texto é truncado em no máximo 200 caracteres', detalhe.event?.message?.preview?.length === 200 && detalhe.event.message.preview.endsWith('...'))
   check('detalhe expõe o comando individual e interpreta o payload', detalhe.commands.items[0]?.id === 'cmd-4' && detalhe.commands.items[0]?.payload?.text === 'retorno de falha')
   check('comando individual expõe exatamente os campos pedidos', JSON.stringify(Object.keys(detalhe.commands.items[0])) === JSON.stringify([
-    'id', 'commandType', 'payload', 'status', 'createdAt', 'resolvedAt'
+    'id', 'commandType', 'payload', 'status', 'createdAt', 'resolvedAt', 'failureReason'
   ]))
+
+  const confirmar = (corpo) => api.resolver('POST', '/commands/cmd-4/result', contexto(corpo))
+  const motivoDoCmd4 = async () => (await api.resolver('GET', `/executions/${run4}`, contexto())).commands.items[0].failureReason
+  await confirmar({ status: 'failed', motivo: 'O serviço respondeu 429 (UPSTREAM_COOLDOWN) ao chamar https://u:p@api.exemplo.com/x?key=abc123 com Bearer abcdefghij1234567890.' })
+  const guardado = await motivoDoCmd4()
+  check('o motivo da falha chega ao detalhe', /429 \(UPSTREAM_COOLDOWN\)/.test(guardado), guardado)
+  check('sem usuário, query nem token no texto guardado', !/u:p@|abc123|abcdefghij1234567890/.test(guardado), guardado)
+  await confirmar({ status: 'failed' })
+  check('confirmação repetida sem texto não apaga o motivo', await motivoDoCmd4() === guardado)
+  await confirmar({ status: 'sent', motivo: 'não vale' })
+  check('comando que deu certo não guarda motivo', await motivoDoCmd4() === null)
+  await confirmar({ status: 'failed', motivo: 'x '.repeat(400) })
+  check('motivo longo é cortado em 300', (await motivoDoCmd4()).length === 300)
 
   const erroRunInexistente = await capturarErro('GET', '/executions/999999')
   check('detalhe inexistente retorna 404', erroRunInexistente?.status === 404)

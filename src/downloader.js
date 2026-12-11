@@ -205,10 +205,10 @@ export function criarBaixador ({ cfg, orcamento = criarOrcamentoDeMidia(limitesD
     if (resposta.status === 401 || resposta.status === 403) {
       throw new ErroDeDownload('O serviço de download recusou o token. Ele pode ter sido trocado.', { paraPessoa: FALHA_NOSSA })
     }
-    // Fila cheia não é defeito, é o serviço se protegendo. A pessoa precisa
+    // 429 não é defeito, é o serviço se protegendo (fila ou limite de chamadas). A pessoa precisa
     // ouvir "tente daqui a pouco", não um número de status.
     if (resposta.status === 429) {
-      throw new ErroDeDownload('Tem muita coisa na fila de download agora. Tente de novo daqui a pouco.')
+      throw new ErroDeDownload('O serviço de download pediu para esperar antes de aceitar outro pedido. Tente de novo daqui a pouco.')
     }
     if (!resposta.ok) {
       throw new ErroDeDownload(`O serviço de download respondeu ${resposta.status} ao ${oQue}.`, { paraPessoa: FALHA_NOSSA })

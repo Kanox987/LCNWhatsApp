@@ -32,6 +32,7 @@ import {
   resolverEscopo
 } from './attributeScopes.js'
 import { usosDoArquivo } from './usosDeArquivo.js'
+import { limparMotivo } from './motivoDaFalha.js'
 
 // Fluxo malformado que passou pela validação de publish (documento adulterado
 // no banco, revisão antiga de antes de uma regra nova). Vira status 'error' no
@@ -3283,9 +3284,9 @@ export function avaliarEvento (db, evento, { interno = false } = {}) {
 export function fecharPendentesAntigos (db, { idadeMaximaMs = 24 * 60 * 60 * 1000, agora = Date.now() } = {}) {
   const limite = new Date(agora - idadeMaximaMs).toISOString()
   const resultado = db.prepare(
-    `UPDATE outbound_commands SET status = 'outcome_unknown', resolved_at = ?
+    `UPDATE outbound_commands SET status = 'outcome_unknown', resolved_at = ?, failure_reason = ?
      WHERE status = 'pending' AND created_at < ?`
-  ).run(new Date(agora).toISOString(), limite)
+  ).run(new Date(agora).toISOString(), `Nenhum gateway confirmou o comando em mais de ${Math.round(idadeMaximaMs / 3600000)} h.`, limite)
   return resultado.changes
 }
 
@@ -3375,7 +3376,7 @@ function retomarFluxo (db, comando, resultado) {
   }
 }
 
-export function registrarResultadoExecucao (db, commandId, { status, detail, resultado } = {}) {
+export function registrarResultadoExecucao (db, commandId, { status, detail, resultado, motivo } = {}) {
   if (!['sent', 'failed', 'outcome_unknown'].includes(status)) {
     throw new ErroHttp(400, "status deve ser 'sent', 'failed' ou 'outcome_unknown'.")
   }
@@ -3383,8 +3384,12 @@ export function registrarResultadoExecucao (db, commandId, { status, detail, res
   if (!row) throw new ErroHttp(404, `Comando não encontrado: ${commandId}.`)
 
   const fechar = db.transaction(() => {
-    db.prepare('UPDATE outbound_commands SET status = ?, resolved_at = ? WHERE id = ?')
-      .run(status, new Date().toISOString(), commandId)
+    // Quem deu certo não tem motivo; uma segunda confirmação sem texto não
+    // apaga o que a primeira disse.
+    db.prepare(`UPDATE outbound_commands SET status = @status, resolved_at = @agora,
+      failure_reason = CASE WHEN @status = 'sent' THEN NULL ELSE COALESCE(@motivo, failure_reason) END
+      WHERE id = @id`)
+      .run({ status, agora: new Date().toISOString(), motivo: limparMotivo(motivo), id: commandId })
     if (detail !== undefined) {
       db.prepare('UPDATE automation_runs SET detail_json = ? WHERE id = ?').run(JSON.stringify(detail), row.run_id)
     }

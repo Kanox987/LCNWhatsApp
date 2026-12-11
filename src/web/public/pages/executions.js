@@ -57,7 +57,10 @@ function detailPanel (run, close) {
         ? el('div', { className: 'command-list' }, commands.map((command) => el('div', { className: 'command-item' }, [
             el('div', {}, [el('strong', { text: command.commandType }), el('span', { className: 'mono', text: `#${command.id}` })]),
             statusBadge(command.status),
-            el('small', { text: command.resolvedAt ? `Resolvido em ${formatDate(command.resolvedAt)}` : `Criado em ${formatDate(command.createdAt)}` })
+            el('small', { text: command.resolvedAt ? `Resolvido em ${formatDate(command.resolvedAt)}` : `Criado em ${formatDate(command.createdAt)}` }),
+            command.status === 'failed' || command.status === 'outcome_unknown'
+              ? el('p', { className: 'command-reason', text: command.failureReason ? `Motivo: ${command.failureReason}` : 'Motivo não registrado.' })
+              : null
           ])))
         : el('p', { className: 'muted', text: 'Esta execução não gerou comando de saída.' })
     ])

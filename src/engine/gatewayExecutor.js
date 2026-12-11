@@ -108,11 +108,13 @@ function resolverTextoComLatencia (texto, receivedAtMs) {
   return texto.replaceAll('{{latencyMs}}', String(Date.now() - receivedAtMs))
 }
 
-async function confirmarFailOpen (clienteEngine, comando, status, resultado = null) {
+async function confirmarFailOpen (clienteEngine, comando, status, resultado = null, motivo = null) {
   try {
     await comTimeout(
       () => clienteEngine.execucoes.confirmar(comando.id, {
         status,
+        // O porquê aparece na aba Execuções; o log do contêiner, o dono não vê.
+        ...(motivo ? { motivo } : {}),
         // Resultado alimenta a continuação de uma cadeia; detail é persistido
         // no histórico mesmo quando a execução termina recusada.
         ...(resultado ? (['LCN_SEM_VAGA', 'LCN_CANCELADO', 'LCN_TIMEOUT_EXTERNO'].includes(resultado.code) ? { detail: resultado } : { resultado }) : {})
@@ -2505,6 +2507,7 @@ export async function executarComandos (client, comandos, clienteEngine, deps = 
   for (const comando of Array.isArray(comandos) ? comandos : []) {
     await comContextoDeComando(comando?.payload?.scheduling, filas, async () => {
       let status
+      let motivo = null
       const politica = comando?.payload?.scheduling?.onNoSlot
       if (politica?.kind && !['discard', 'notify'].includes(politica.kind)) {
         filas.registrarPoliticaInvalida()
@@ -2515,6 +2518,7 @@ export async function executarComandos (client, comandos, clienteEngine, deps = 
       if (!executor) {
         console.warn(`[engine] Tipo de comando desconhecido; execução recusada: ${comando?.commandType || '(ausente)'}`)
         status = 'outcome_unknown'
+        motivo = `Esta versão do bot não sabe executar o tipo de comando "${comando?.commandType || '(ausente)'}".`
       } else {
         try {
           const resolvidas = await resolverDependencias(deps)
@@ -2524,6 +2528,7 @@ export async function executarComandos (client, comandos, clienteEngine, deps = 
           resultado = (await executor(client, comando, { ...resolvidas, baixarBuffer, clienteEngine })) || null
           status = 'sent'
         } catch (erro) {
+          motivo = mensagemDoErro(erro)
           if (erro?.code === 'LCN_SEM_VAGA') {
             cancelarTrabalhoExterno('recusa_admissao', erro.recurso)
             status = 'failed'
@@ -2539,7 +2544,7 @@ export async function executarComandos (client, comandos, clienteEngine, deps = 
           }
         }
       }
-      await confirmarFailOpen(clienteEngine, comando, status, resultado)
+      await confirmarFailOpen(clienteEngine, comando, status, resultado, motivo)
     }, { lento: COMANDOS_LONGOS.has(comando?.commandType) })
   }
 }
